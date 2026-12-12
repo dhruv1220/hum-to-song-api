@@ -134,6 +134,23 @@ class TestMidi(unittest.TestCase):
         self.assertEqual(extract_melody(mf), melody)
 
 
+class TestCatalog(unittest.TestCase):
+    def test_load_catalog_roundtrip(self):
+        import json
+        from humto.catalog import load_catalog
+        rows = [{"id": "a--b", "title": "B", "artist": "A", "segment": "catalog",
+                 "notes": [[60, 1.0], [64, 1.0], [67, 2.0]]}]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "catalog.jsonl")
+            with open(path, "w") as f:
+                for r in rows:
+                    f.write(json.dumps(r) + "\n")
+            songs = load_catalog(path)
+        self.assertEqual(len(songs), 1)
+        self.assertEqual(songs[0].title, "B — A")
+        self.assertEqual(songs[0].notes[2], (67, 2.0))
+
+
 class TestSeedDb(unittest.TestCase):
     def test_db_shape(self):
         self.assertGreaterEqual(len(SEED_SONGS), 40)

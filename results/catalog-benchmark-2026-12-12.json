@@ -1,0 +1,431 @@
+{
+  "summary": {
+    "kind": "synthesized-proxy at catalog scale (NOT human hums)",
+    "n": 50,
+    "seed": 20261212,
+    "catalog_size": 4824,
+    "db_size": 4867,
+    "top1": 0.28,
+    "top5": 0.42,
+    "by_variant": {
+      "good": {
+        "n": 20,
+        "top1": 0.5,
+        "top5": 0.65
+      },
+      "bad": {
+        "n": 20,
+        "top1": 0.2,
+        "top5": 0.25
+      },
+      "offkey": {
+        "n": 10,
+        "top1": 0.0,
+        "top5": 0.3
+      }
+    },
+    "seconds_per_hum": 2.17
+  },
+  "rows": [
+    {
+      "song_id": "eagles--tequila-sunrise-2",
+      "title": "Tequila Sunrise.2 \u2014 Eagles",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Tequila Sunrise.2 \u2014 Eagles"
+    },
+    {
+      "song_id": "pausini-laura--perche-non-torna-piu",
+      "title": "Perche Non Torna Piu \u2014 Pausini laura",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Perche Non Torna Piu \u2014 Pausini laura"
+    },
+    {
+      "song_id": "zucchero--canzone-triste-canzone-d-amore",
+      "title": "Canzone triste (Canzone d'amore) \u2014 Zucchero",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Canzone triste (Canzone d'amore) \u2014 Zucchero"
+    },
+    {
+      "song_id": "guess-who--shakin-all-over",
+      "title": "Shakin' All Over \u2014 Guess Who",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Crimson & Clover \u2014 James"
+    },
+    {
+      "song_id": "marilyn-manson--coma-white",
+      "title": "Coma White \u2014 Marilyn Manson",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "This Masquerade.2 \u2014 Carpenters"
+    },
+    {
+      "song_id": "billy-joel--stiletto",
+      "title": "Stiletto \u2014 Billy Joel",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Stiletto \u2014 Billy Joel"
+    },
+    {
+      "song_id": "carpenters--this-masquerade-2",
+      "title": "This Masquerade.2 \u2014 Carpenters",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Jealous Guy.2 \u2014 Lennon John"
+    },
+    {
+      "song_id": "stewart-rod--it-takes-two-1",
+      "title": "It Takes Two.1 \u2014 Stewart Rod",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "It Takes Two.1 \u2014 Stewart Rod"
+    },
+    {
+      "song_id": "michael-bolton--how-can-we-be-lovers-1",
+      "title": "How Can We Be Lovers.1 \u2014 Michael Bolton",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Just the Way You Are.2 \u2014 Billy Joel"
+    },
+    {
+      "song_id": "bon-jovi--keep-the-faith",
+      "title": "Keep the Faith \u2014 Bon Jovi",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "You Needed Me.2 \u2014 Boyzone"
+    },
+    {
+      "song_id": "cher--shoop-shoop-song",
+      "title": "Shoop Shoop Song \u2014 Cher",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Shoop Shoop Song.1 \u2014 Cher"
+    },
+    {
+      "song_id": "dvorak--symphony-no-2-in-b-major-op-4-b-12-ii-poco-adagio",
+      "title": "Symphony No. 2 in B major, Op. 4 B 12 : II. Poco adagio \u2014 Dvorak",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "nomadi--mai-come-lei-nessuna",
+      "title": "Mai come lei nessuna \u2014 Nomadi",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "coolio--c-u-when-u-get-there",
+      "title": "C U When U Get There \u2014 Coolio",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Moonlight Serenade \u2014 Miller"
+    },
+    {
+      "song_id": "michael-learns-to-rock--wild-woman",
+      "title": "Wild Woman \u2014 Michael Learns to Rock",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "queen--we-will-rock-you-2",
+      "title": "We Will Rock You.2 \u2014 Queen",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "We Will Rock You.2 \u2014 Queen"
+    },
+    {
+      "song_id": "weezer--el-scorcho",
+      "title": "El Scorcho \u2014 Weezer",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "El Scorcho \u2014 Weezer"
+    },
+    {
+      "song_id": "the-alan-parsons-project--mammagamma",
+      "title": "Mammagamma \u2014 The Alan Parsons Project",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "nirvana--verse-chorus-verse-outtake-1991-3",
+      "title": "Verse Chorus Verse (outtake, 1991).3 \u2014 Nirvana",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Watercolours in the Rain \u2014 Roxette"
+    },
+    {
+      "song_id": "nirvana--all-apologies-3",
+      "title": "All Apologies.3 \u2014 Nirvana",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Jump Jive an Wail \u2014 The Brian Setzer Orchestra"
+    },
+    {
+      "song_id": "level-42--starchild",
+      "title": "Starchild \u2014 Level 42",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Starchild \u2014 Level 42"
+    },
+    {
+      "song_id": "queen--in-only-seven-days",
+      "title": "In Only Seven Days \u2014 Queen",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "In Only Seven Days \u2014 Queen"
+    },
+    {
+      "song_id": "bee-gees--to-love-somebody-3",
+      "title": "To Love Somebody.3 \u2014 Bee Gees",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Il Giorno Prima \u2014 Pooh"
+    },
+    {
+      "song_id": "the-alan-parsons-project--what-goes-up-1",
+      "title": "What Goes Up.1 \u2014 The Alan Parsons Project",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "What Goes Up.1 \u2014 The Alan Parsons Project"
+    },
+    {
+      "song_id": "devo--whip-it-2",
+      "title": "Whip It.2 \u2014 Devo",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Brass In Pocket.1 \u2014 The Pretenders"
+    },
+    {
+      "song_id": "the-beatles--within-you-without-you-1",
+      "title": "Within You Without You.1 \u2014 The Beatles",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Within You Without You.1 \u2014 The Beatles"
+    },
+    {
+      "song_id": "linda-ronstadt--you-re-no-good",
+      "title": "You're No Good \u2014 Linda Ronstadt",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "korn--helmet-in-the-bush",
+      "title": "Helmet In The Bush \u2014 Korn",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "green-day--welcome-to-paradise",
+      "title": "Welcome to Paradise \u2014 Green Day",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Madeline \u2014 Hanson"
+    },
+    {
+      "song_id": "the-beatles--i-am-the-walrus-4",
+      "title": "I Am the Walrus.4 \u2014 The Beatles",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Unforgetable \u2014 Nat King Cole"
+    },
+    {
+      "song_id": "jason-donovan--any-dream-will-do",
+      "title": "Any Dream Will Do \u2014 Jason Donovan",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Any Dream Will Do \u2014 Jason Donovan"
+    },
+    {
+      "song_id": "pater-moeskroen--roodkapje",
+      "title": "Roodkapje \u2014 Pater Moeskroen",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Detroit Rock City \u2014 Kiss"
+    },
+    {
+      "song_id": "pet-shop-boys--heart-1",
+      "title": "Heart.1 \u2014 Pet Shop Boys",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Blue Savannah.1 \u2014 Erasure"
+    },
+    {
+      "song_id": "prince--i-would-die-4-u",
+      "title": "I Would Die 4 U \u2014 Prince",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "The Wrong Band \u2014 Amos, Tori"
+    },
+    {
+      "song_id": "eric-clapton--crosscut-saw",
+      "title": "Crosscut Saw \u2014 Eric Clapton",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Harlequin \u2014 Weather Report"
+    },
+    {
+      "song_id": "jennifer-lopez--waiting-for-tonight",
+      "title": "Waiting for Tonight \u2014 Jennifer Lopez",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Il cielo in una stanza.1 \u2014 Paoli"
+    },
+    {
+      "song_id": "evans-bill--clarinet-polka",
+      "title": "Clarinet Polka \u2014 Evans Bill",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "A Groovy Kind of Love.4 \u2014 Collins Phil"
+    },
+    {
+      "song_id": "will-glahe--wiener-praterleben",
+      "title": "Wiener Praterleben \u2014 Will Glahe",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Libera nos a malo.1 \u2014 LIGABUE"
+    },
+    {
+      "song_id": "fleetwood-mac--say-you-love-me",
+      "title": "Say You Love Me \u2014 Fleetwood Mac",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Midnight at the Oasis \u2014 Maria Muldaur"
+    },
+    {
+      "song_id": "the-beatles--eleanor-rigby-2",
+      "title": "Eleanor Rigby.2 \u2014 The Beatles",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Good Vibrations.3 \u2014 The Beach Boys"
+    },
+    {
+      "song_id": "bee-gees--tragedy-1",
+      "title": "Tragedy.1 \u2014 Bee Gees",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "You Are the Woman \u2014 Firefall"
+    },
+    {
+      "song_id": "neil-diamond--soolaimon",
+      "title": "Soolaimon \u2014 Neil Diamond",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Ticket to Ride.4 \u2014 The Beatles"
+    },
+    {
+      "song_id": "aaron-neville--the-grand-tour",
+      "title": "The Grand Tour \u2014 Aaron Neville",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "The Grand Tour \u2014 Aaron Neville"
+    },
+    {
+      "song_id": "the-beatles--something-2",
+      "title": "Something.2 \u2014 The Beatles",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Can't Fight This Feeling.1 \u2014 REO Speedwagon"
+    },
+    {
+      "song_id": "the-beatles--i-wanna-be-your-man-1",
+      "title": "I Wanna Be Your Man.1 \u2014 The Beatles",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Never Gonna Give You Up \u2014 Rick Astley"
+    },
+    {
+      "song_id": "rush--different-strings",
+      "title": "Different Strings \u2014 Rush",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Different Strings \u2014 Rush"
+    },
+    {
+      "song_id": "john-elton--sacrifice-1",
+      "title": "Sacrifice.1 \u2014 John Elton",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Sacrifice \u2014 Elton John"
+    },
+    {
+      "song_id": "the-beach-boys--good-vibrations-1",
+      "title": "Good Vibrations.1 \u2014 The Beach Boys",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "When Sunny Gets Blue \u2014 Miller"
+    },
+    {
+      "song_id": "bach-johann-sebastian--brandenburgisches-konzert-nr-1-f-dur-bwv-1046-iv-menuet-trio-menuet-polonaise-me",
+      "title": "Brandenburgisches Konzert Nr. 1 F-Dur, BWV 1046: IV. Menuet - Trio - Menuet - Polonaise - Menuet - Trio - Menuet.6 \u2014 Bach Johann Sebastian",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Battery.2 \u2014 Metallica"
+    },
+    {
+      "song_id": "the-moody-blues--your-wildest-dreams-1",
+      "title": "Your Wildest Dreams.1 \u2014 The Moody Blues",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Your Wildest Dreams \u2014 The Moody Blues"
+    }
+  ]
+}
