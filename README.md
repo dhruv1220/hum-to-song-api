@@ -17,6 +17,15 @@ off-key shifts, 43-song seed DB): **top-1 70%, top-5 86%**; good hums
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
+Catalog scale is the hard part: ingesting the Lakh clean_midi subset
+(17,256 files -> 4,824 catalog songs) and humming random excerpts from
+catalog melodies drops proxy accuracy to **top-1 28%, top-5 42%**
+(good hums 50%/65%). Random verse/bridge excerpts are far less
+distinctive than hooks, extraction sometimes picks accompaniment, and
+4.9k real melodies contain many near-matches. Closing this gap —
+hook-aware indexing, better lead-melody extraction, re-ranking — is
+the current work, ahead of the human-hum gate.
+
 ## How it works
 
 1. **Pitch extraction** (`humto/pitch.py`) — YIN fundamental-frequency
@@ -35,9 +44,13 @@ accuracy.
    down to 10dB SNR (0dB SNR collapses, as expected).
 3. **Reference DB** (`humto/melodies.py`) — 43 hand-encoded seed melodies
    (pop / classical / folk / Bollywood hooks) for pipeline measurement.
-   Production catalog comes from MIDI corpora (Lakh MIDI et al.) via
-   `humto/midi.py` (SMF parser + lead-melody extraction) — melodies
-   directly from MIDI, no audio licensing needed for v1.
+   Catalog ingestion from MIDI corpora via `ingest.py` + `humto/midi.py`
+   (SMF parser + lead-melody extraction) — melodies directly from MIDI,
+   no audio licensing needed for v1. Catalog data derives from the
+   [Lakh MIDI Dataset](https://colinraffel.com/projects/lmd/) (CC-BY 4.0;
+   Colin Raffel, *Learning-Based Methods for Comparing Sequences, with
+   Applications to Audio-to-MIDI Alignment and Matching*, PhD thesis,
+   Columbia University, 2016) and is not committed to this repo.
 4. **Proxy hums** (`humto/synth.py`) — renders melody excerpts as
    hum-like tones with human imperfections (good / bad / off-key
    variants) so the matcher can be measured before human recordings exist.
@@ -57,7 +70,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
+- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
+- [ ] Catalog-scale accuracy: hook-aware indexing, better melody
+      extraction, re-ranking (proxy top-1 28% at 4.9k songs today)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
-- [ ] MIDI-corpus catalog ingestion (Lakh MIDI) + verified Bollywood catalog
-- [ ] Embedding re-ranking on top of alignment candidates
+- [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
