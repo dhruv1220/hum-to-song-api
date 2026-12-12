@@ -1,0 +1,252 @@
+"""Monophonic pitch extraction for hummed audio.
+
+YIN (de Cheveigne & Kawahara) implemented with numpy FFT autocorrelation —
+no heavy ML dependency. For a single hummed/sung/whistled line this is the
+right v1 tool; Basic Pitch / CREPE are the comparison point later (they win
+on polyphony and noisy recordings, at the cost of a model runtime).
+
+Pipeline: WAV -> frames -> YIN f0 + voicing -> median smoothing ->
+note segmentation (quantized semitones, short-segment pruning).
+"""
+
+from __future__ import annotations
+
+import wave
+from dataclasses import dataclass
+
+import numpy as np
+
+FMIN, FMAX = 65.0, 1200.0  # hum/sing/whistle range
+
+
+@dataclass
+class Note:
+    midi: int
+    start: float  # seconds
+    end: float
+    cents_off: float = 0.0  # median deviation from the quantized note
+
+    @property
+    def duration(self) -> float:
+        return self.end - self.start
+
+
+def read_wav(path: str) -> tuple[np.ndarray, int]:
+    """Read a WAV file -> (mono float32 in [-1, 1], sample_rate)."""
+    with wave.open(path, "rb") as w:
+        sr = w.getframerate()
+        n = w.getnframes()
+        ch = w.getnchannels()
+        width = w.getsampwidth()
+        raw = w.readframes(n)
+    if width == 2:
+        x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif width == 4:
+        x = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+    elif width == 1:
+        x = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    else:
+        raise ValueError(f"unsupported sample width {width}")
+    if ch > 1:
+        x = x.reshape(-1, ch).mean(axis=1)
+    return np.ascontiguousarray(x), sr
+
+
+def write_wav(path: str, x: np.ndarray, sr: int) -> None:
+    pcm = np.clip(x, -1.0, 1.0)
+    pcm = (pcm * 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+
+
+def _yin_f0(frame: np.ndarray, sr: int) -> tuple[float, float]:
+    """YIN on one frame -> (f0_hz or 0 if unvoiced, aperiodicity 0..1)."""
+    n = len(frame)
+    tau_min = max(2, int(sr / FMAX))
+    tau_max = min(n // 2, int(sr / FMIN))
+    if tau_max <= tau_min:
+        return 0.0, 1.0
+    # Difference function via FFT autocorrelation:
+    # d(tau) = r(0) + r_tau(0) - 2*r(tau); use the standard approximation
+    # with the full-frame energy (adequate for voicing + period picking).
+    fft = np.fft.rfft(frame, n=2 * n)
+    acf = np.fft.irfft(fft * np.conj(fft))[: tau_max + 1]
+    d = acf[0] + acf[0] - 2.0 * acf  # approx; d[0] = 0
+    d = np.maximum(d, 0.0)
+    # Cumulative mean normalized difference function.
+    cmndf = np.ones_like(d)
+    cumsum = np.cumsum(d[1:])
+    taus = np.arange(1, len(d))
+    cmndf[1:] = d[1:] * taus / np.maximum(cumsum, 1e-12)
+    # First dip below threshold, else global min in range.
+    threshold = 0.12
+    tau = -1
+    t = tau_min
+    while t < tau_max:
+        if cmndf[t] < threshold:
+            while t + 1 <= tau_max and cmndf[t + 1] < cmndf[t]:
+                t += 1
+            tau = t
+            break
+        t += 1
+    if tau < 0:
+        tau = tau_min + int(np.argmin(cmndf[tau_min : tau_max + 1]))
+    aperiodicity = float(cmndf[tau])
+    # Parabolic interpolation for sub-sample period.
+    if 0 < tau < len(cmndf) - 1:
+        a, b, c = cmndf[tau - 1], cmndf[tau], cmndf[tau + 1]
+        denom = a - 2 * b + c
+        shift = 0.5 * (a - c) / denom if abs(denom) > 1e-12 else 0.0
+        shift = float(np.clip(shift, -1.0, 1.0))
+    else:
+        shift = 0.0
+    return sr / (tau + shift), aperiodicity
+
+
+def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """-> (times_s, f0_hz [0=unvoiced], rms) per frame."""
+    frame_len = int(sr * 0.064)  # 64 ms window: >= 4 periods at 65 Hz
+    hop = max(1, int(sr * hop_ms / 1000.0))
+    if len(x) < frame_len:
+        x = np.pad(x, (0, frame_len - len(x)))
+    starts = np.arange(0, len(x) - frame_len + 1, hop)
+    times = starts / sr
+    f0 = np.zeros(len(starts))
+    rms = np.zeros(len(starts))
+    window = np.hanning(frame_len).astype(np.float32)
+    for i, s in enumerate(starts):
+        frame = x[s : s + frame_len]
+        rms[i] = float(np.sqrt(np.mean(frame**2)))
+        if rms[i] < 0.01:
+            continue
+        f, aper = _yin_f0(frame * window, sr)
+        if aper < 0.22 and FMIN <= f <= FMAX:
+            f0[i] = f
+    return times, f0, rms
+
+
+def _median_filter(v: np.ndarray, k: int = 5) -> np.ndarray:
+    if len(v) < k:
+        return v.copy()
+    pad = k // 2
+    vp = np.pad(v, pad, mode="edge")
+    return np.array([np.median(vp[i : i + k]) for i in range(len(v))])
+
+
+def segment_notes(
+    times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.07, max_gap_s: float = 0.09
+) -> list[Note]:
+    """Quantize an f0 track into notes.
+
+    Voiced frames -> MIDI float -> median smoothing (voiced only) ->
+    run-length segments of rounded semitone -> drop segments shorter than
+    min_note_s (absorbing them into neighbours) -> merge same-pitch
+    segments separated by a short unvoiced gap.
+    """
+    hop = float(times[1] - times[0]) if len(times) > 1 else 0.01
+    voiced = f0 > 0
+    if not voiced.any():
+        return []
+    midi_f = np.where(voiced, 69.0 + 12.0 * np.log2(np.maximum(f0, 1e-6) / 440.0), np.nan)
+    # Median-smooth within voiced runs (kills single-frame octave spikes).
+    smooth = midi_f.copy()
+    idx = np.flatnonzero(voiced)
+    runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+    for run in runs:
+        if len(run) >= 3:
+            smooth[run] = _median_filter(midi_f[run], 5)
+    quant = np.where(voiced, np.round(smooth), -1).astype(int)
+
+    # Run-length encode (pitch, start_idx, end_idx_exclusive); -1 = unvoiced.
+    segs: list[list] = []
+    start = 0
+    for i in range(1, len(quant) + 1):
+        if i == len(quant) or quant[i] != quant[start]:
+            segs.append([int(quant[start]), start, i])
+            start = i
+    # De-flutter: pitch drift near a semitone boundary makes the quantized
+    # pitch oscillate (A B A B...), fragmenting one sung note into many.
+    # Absorb short segments flanked by the same pitch, and short segments
+    # one semitone from a longer neighbour, until stable.
+    flutter_frames = max(2, int(round(0.12 / hop)))
+    changed = True
+    while changed:
+        changed = False
+        for i, seg in enumerate(segs):
+            if seg[0] < 0 or seg[2] - seg[1] >= flutter_frames:
+                continue
+            prev_p = segs[i - 1][0] if i > 0 else -1
+            next_p = segs[i + 1][0] if i + 1 < len(segs) else -1
+            if prev_p >= 0 and prev_p == next_p and prev_p != seg[0]:
+                seg[0] = prev_p
+                changed = True
+            elif prev_p >= 0 and abs(prev_p - seg[0]) == 1 and (
+                next_p < 0 or abs(next_p - seg[0]) != 1
+                or segs[i - 1][2] - segs[i - 1][1] >= segs[i + 1][2] - segs[i + 1][1]
+            ):
+                seg[0] = prev_p
+                changed = True
+            elif next_p >= 0 and abs(next_p - seg[0]) == 1:
+                seg[0] = next_p
+                changed = True
+        # Re-merge neighbours that now share a pitch.
+        compact: list[list] = []
+        for seg in segs:
+            if compact and compact[-1][0] == seg[0] and compact[-1][2] == seg[1]:
+                compact[-1][2] = seg[2]
+            else:
+                compact.append(list(seg))
+        segs = compact
+    # Drop too-short voiced segments (relabel unvoiced), then re-merge.
+    min_frames = max(1, int(round(min_note_s / hop)))
+    for seg in segs:
+        if seg[0] >= 0 and seg[2] - seg[1] < min_frames:
+            seg[0] = -1
+    merged: list[list] = []
+    for seg in segs:
+        if merged and merged[-1][0] == seg[0] and merged[-1][2] == seg[1]:
+            merged[-1][2] = seg[2]
+        else:
+            merged.append(list(seg))
+    # Merge same pitch across a short unvoiced gap (breath/consonant dips).
+    gap_frames = int(round(max_gap_s / hop))
+    out: list[list] = []
+    i = 0
+    while i < len(merged):
+        if (
+            i + 2 < len(merged)
+            and merged[i][0] >= 0
+            and merged[i + 1][0] == -1
+            and merged[i + 1][2] - merged[i + 1][1] <= gap_frames
+            and merged[i + 2][0] == merged[i][0]
+        ):
+            merged[i][2] = merged[i + 2][2]
+            out.append(merged[i])
+            i += 3
+        else:
+            out.append(merged[i])
+            i += 1
+    notes: list[Note] = []
+    for pitch, s, e in out:
+        if pitch < 0:
+            continue
+        seg_midi = smooth[s:e]
+        seg_midi = seg_midi[~np.isnan(seg_midi)]
+        cents = float(np.median(seg_midi - pitch) * 100.0) if len(seg_midi) else 0.0
+        notes.append(
+            Note(midi=pitch, start=float(times[s]), end=float(times[e - 1] + hop), cents_off=cents)
+        )
+    return notes
+
+
+def extract_notes(x: np.ndarray, sr: int) -> list[Note]:
+    times, f0, _ = track_f0(x, sr)
+    return segment_notes(times, f0)
+
+
+def extract_notes_from_wav(path: str) -> list[Note]:
+    x, sr = read_wav(path)
+    return extract_notes(x, sr)

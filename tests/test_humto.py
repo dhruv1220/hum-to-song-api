@@ -1,0 +1,125 @@
+"""Unit tests: pitch extraction, matching, synth, MIDI roundtrip.
+
+Run: python3 -m unittest discover -s tests -v
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from humto.match import Matcher, align_cost
+from humto.melodies import BY_ID, SEED_SONGS, parse_notes
+from humto.midi import extract_melody, read_midi, write_midi
+from humto.pitch import Note, extract_notes
+from humto.synth import SR, synthesize_hum
+
+
+def notes_from(midis, dur=0.45):
+    return [Note(midi=m, start=i * dur, end=(i + 1) * dur) for i, m in enumerate(midis)]
+
+
+class TestParseNotes(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(parse_notes("C4:1 Eb4:0.5 R:2 F#5"),
+                         [(60, 1.0), (63, 0.5), (None, 2.0), (78, 1.0)])
+
+
+class TestPitch(unittest.TestCase):
+    def test_pure_tone_440(self):
+        t = np.arange(SR) / SR
+        x = (0.5 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+        notes = extract_notes(x, SR)
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(notes[0].midi, 69)
+
+    def test_synth_good_hum_recovers_melody(self):
+        rng = np.random.default_rng(7)
+        song = BY_ID["ode-to-joy"]
+        audio, meta = synthesize_hum(song, "good", rng)
+        notes = extract_notes(audio, SR)
+        self.assertGreaterEqual(len(notes), 10)
+        matcher = Matcher(SEED_SONGS)
+        top = matcher.identify(notes, top_k=5)
+        self.assertEqual(top[0].song.id, "ode-to-joy")
+
+    def test_silence_no_notes(self):
+        self.assertEqual(extract_notes(np.zeros(SR, dtype=np.float32), SR), [])
+
+
+class TestMatch(unittest.TestCase):
+    def setUp(self):
+        self.matcher = Matcher(SEED_SONGS)
+
+    def test_exact_excerpt_top1(self):
+        song = BY_ID["twinkle"]
+        midis = [m for m, _ in song.notes[:12]]
+        top = self.matcher.identify(notes_from(midis))
+        self.assertEqual(top[0].song.id, "twinkle")
+        self.assertGreater(top[0].confidence, 0.9)
+
+    def test_transposed_top1(self):
+        song = BY_ID["fur-elise"]
+        midis = [m - 7 for m, _ in song.notes[:14]]
+        top = self.matcher.identify(notes_from(midis, dur=0.25))
+        self.assertEqual(top[0].song.id, "fur-elise")
+
+    def test_dropped_and_extra_notes_still_top1(self):
+        song = BY_ID["happy-birthday"]
+        midis = [m for m, _ in song.notes[:16]]
+        mangled = midis[:4] + midis[5:9] + [midis[9] + 12] + midis[10:]  # drop + octave jump
+        top = self.matcher.identify(notes_from(mangled))
+        self.assertEqual(top[0].song.id, "happy-birthday")
+
+    def test_offkey_shift_in_top5(self):
+        song = BY_ID["jingle-bells"]
+        midis = [m for m, _ in song.notes[:16]]
+        shifted = midis[:8] + [m + 1 for m in midis[8:]]
+        top = self.matcher.identify(notes_from(shifted))
+        self.assertIn("jingle-bells", [m.song.id for m in top])
+
+    def test_too_few_notes(self):
+        self.assertEqual(self.matcher.identify(notes_from([60, 62])), [])
+
+    def test_align_cost_exact_is_zero(self):
+        self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
+
+
+class TestSynth(unittest.TestCase):
+    def test_deterministic_with_seed(self):
+        a, _ = synthesize_hum(BY_ID["twinkle"], "bad", np.random.default_rng(3))
+        b, _ = synthesize_hum(BY_ID["twinkle"], "bad", np.random.default_rng(3))
+        self.assertTrue(np.array_equal(a, b))
+
+    def test_variants_render(self):
+        for var in ("good", "bad", "offkey"):
+            audio, meta = synthesize_hum(BY_ID["tum-hi-ho"], var, np.random.default_rng(1))
+            self.assertGreater(len(audio), SR)  # > 1s
+            self.assertEqual(meta["variant"], var)
+
+
+class TestMidi(unittest.TestCase):
+    def test_roundtrip_and_extract(self):
+        melody = [(60, 1.0), (64, 1.0), (67, 2.0), (64, 1.0), (60, 2.0)]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "t.mid")
+            write_midi(path, melody)
+            mf = read_midi(path)
+        self.assertEqual(extract_melody(mf), melody)
+
+
+class TestSeedDb(unittest.TestCase):
+    def test_db_shape(self):
+        self.assertGreaterEqual(len(SEED_SONGS), 40)
+        segments = {s.segment for s in SEED_SONGS}
+        self.assertEqual(segments, {"pop", "classical", "bollywood", "folk"})
+        for s in SEED_SONGS:
+            self.assertGreaterEqual(len(s.notes), 7, s.id)
+
+
+if __name__ == "__main__":
+    unittest.main()

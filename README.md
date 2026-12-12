@@ -1,1 +1,57 @@
-# mcp-guard
+# hum-to-song-api
+
+Hum-to-song identification for developers: send 10–15s of hummed, sung, or
+whistled audio, get ranked song candidates back. Google's Hum to Search is
+excellent and has no public API; this project builds the API version —
+starting with the matching engine, validated before any hosted service.
+
+## Status (2026-12-12)
+
+Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
+human hums** — that gate (50 human hums vs the incumbent humming API)
+comes before building the hosted `POST /v1/identify-hum` service.
+
+Proxy benchmark (50 synthesized hums with drift/jitter/dropped notes/
+off-key shifts, 43-song seed DB): **top-1 70%, top-5 86%**; good hums
+100% top-1, deliberately bad hums 50% top-1 / 70% top-5. See
+`results/`. Synthesized numbers measure the pipeline, not real-world
+accuracy.
+
+## How it works
+
+1. **Pitch extraction** (`humto/pitch.py`) — YIN fundamental-frequency
+   tracking (numpy, no ML runtime), median smoothing, de-fluttered note
+   segmentation. Monophonic hum/sing/whistle only.
+2. **Matching** (`humto/match.py`) — pitch-interval + duration-ratio
+   sequences (key- and tempo-invariant) aligned against the reference DB
+   with an edit-distance DP that is local in the reference (a hum is an
+   excerpt) and forgiving of off-by-a-semitone notes, octave jumps,
+   dropped notes, and merged repeated notes.
+3. **Reference DB** (`humto/melodies.py`) — 43 hand-encoded seed melodies
+   (pop / classical / folk / Bollywood hooks) for pipeline measurement.
+   Production catalog comes from MIDI corpora (Lakh MIDI et al.) via
+   `humto/midi.py` (SMF parser + lead-melody extraction) — melodies
+   directly from MIDI, no audio licensing needed for v1.
+4. **Proxy hums** (`humto/synth.py`) — renders melody excerpts as
+   hum-like tones with human imperfections (good / bad / off-key
+   variants) so the matcher can be measured before human recordings exist.
+
+## Try it
+
+```bash
+python3 identify.py path/to/hum.wav        # WAV, any sample rate, mono/stereo
+python3 benchmark.py --n 50                # synthesized-proxy benchmark
+python3 -m unittest discover -s tests -v   # tests (stdlib unittest)
+```
+
+Requires Python 3.10+ and numpy. For non-WAV audio:
+`ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav`.
+
+## Roadmap
+
+- [x] Prototype matcher (YIN + interval alignment)
+- [x] Synthesized-proxy benchmark harness
+- [ ] 50 human hums benchmark vs incumbent humming API (the gate)
+- [ ] MIDI-corpus catalog ingestion (Lakh MIDI) + verified Bollywood catalog
+- [ ] Embedding re-ranking on top of alignment candidates
+- [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
