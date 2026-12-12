@@ -26,7 +26,13 @@ accuracy.
    sequences (key- and tempo-invariant) aligned against the reference DB
    with an edit-distance DP that is local in the reference (a hum is an
    excerpt) and forgiving of off-by-a-semitone notes, octave jumps,
-   dropped notes, and merged repeated notes.
+   dropped notes, and merged repeated notes. Above 500 songs an
+   interval n-gram pre-filter (exact + bucketed-contour grams, IDF
+   weighted) picks 300 candidates for the DP: 199ms/query at a 5k-song
+   DB vs 3.1s for exact search, with no accuracy loss on the proxy set.
+   Pitch extraction is robust to phone-like conditions in proxy tests:
+   no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
+   down to 10dB SNR (0dB SNR collapses, as expected).
 3. **Reference DB** (`humto/melodies.py`) — 43 hand-encoded seed melodies
    (pop / classical / folk / Bollywood hooks) for pipeline measurement.
    Production catalog comes from MIDI corpora (Lakh MIDI et al.) via

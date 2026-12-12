@@ -84,6 +84,18 @@ def align_cost(q_int: list[int], q_rhy: list[float], r_int: list[int], r_rhy: li
 
 
 class Matcher:
+    """Alignment matcher with an interval n-gram pre-filter for catalog scale.
+
+    DP alignment against every song is ~3s/query at 5k songs (~100s at
+    Lakh scale, 176k), so above PREFILTER_MIN_DB songs we first rank
+    candidates by IDF-weighted interval bigram/trigram overlap and run
+    the DP only on the top PREFILTER_CANDIDATES. Small DBs skip the
+    pre-filter entirely (exact search).
+    """
+
+    PREFILTER_MIN_DB = 500
+    PREFILTER_CANDIDATES = 300
+
     def __init__(self, songs: list[Song]):
         self.songs = songs
         self._ref = []
@@ -91,13 +103,62 @@ class Matcher:
             midis = [m for m, _ in s.notes]
             durs = [d for _, d in s.notes]
             self._ref.append(_features(midis, durs))
+        # Two indexes: exact interval n-grams, and bucketed-contour
+        # trigrams (step/skip/leap classes) that survive off-by-a-semitone
+        # hum errors which destroy exact grams.
+        self._index: dict[tuple, list[int]] = {}
+        if len(songs) > self.PREFILTER_MIN_DB:
+            for idx, (r_int, _) in enumerate(self._ref):
+                for gram in self._ngrams(r_int):
+                    self._index.setdefault(gram, []).append(idx)
+
+    @staticmethod
+    def _bucket(interval: int) -> int:
+        a = abs(interval)
+        cls = 0 if a == 0 else 1 if a <= 2 else 2 if a <= 5 else 3
+        return cls if interval >= 0 else -cls
+
+    @classmethod
+    def _ngrams(cls, intervals: list[int]) -> set[tuple]:
+        grams: set[tuple] = set()
+        for n in (2, 3):
+            for i in range(len(intervals) - n + 1):
+                grams.add(("e",) + tuple(intervals[i : i + n]))
+        bucketed = [cls._bucket(v) for v in intervals]
+        for i in range(len(bucketed) - 2):
+            grams.add(("b",) + tuple(bucketed[i : i + 3]))
+        return grams
+
+    def _candidates(self, q_int: list[int]) -> list[int]:
+        n_songs = len(self.songs)
+        scores: dict[int, float] = {}
+        for gram in self._ngrams(q_int):
+            postings = self._index.get(gram)
+            if not postings:
+                continue
+            weight = math.log(1.0 + n_songs / len(postings))
+            if gram[0] == "e" and len(gram) == 4:
+                weight *= 2.0  # exact trigrams are far more discriminative
+            elif gram[0] == "b":
+                weight *= 0.5  # contour grams are a tolerant fallback
+            for idx in postings:
+                scores[idx] = scores.get(idx, 0.0) + weight
+        ranked = sorted(scores, key=lambda i: scores[i], reverse=True)
+        return ranked[: self.PREFILTER_CANDIDATES]
 
     def identify(self, notes: list[Note], top_k: int = 5) -> list[Match]:
         if len(notes) < 3:
             return []
         q_int, q_rhy = _features([n.midi for n in notes], [n.duration for n in notes])
+        if self._index:
+            cand = self._candidates(q_int)
+            pool = [(self.songs[i], self._ref[i]) for i in cand] or list(
+                zip(self.songs, self._ref)
+            )
+        else:
+            pool = list(zip(self.songs, self._ref))
         scored = []
-        for song, (r_int, r_rhy) in zip(self.songs, self._ref):
+        for song, (r_int, r_rhy) in pool:
             cost = align_cost(q_int, q_rhy, r_int, r_rhy)
             cpi = cost / len(q_int)
             scored.append(

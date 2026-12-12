@@ -89,6 +89,28 @@ class TestMatch(unittest.TestCase):
         self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
 
 
+class TestPrefilter(unittest.TestCase):
+    def test_catalog_scale_prefilter(self):
+        import random
+        from humto.melodies import Song
+        rng = random.Random(5)
+        distractors = []
+        for i in range(800):
+            pitch = rng.randint(57, 72)
+            notes = []
+            for _ in range(rng.randint(16, 32)):
+                notes.append((pitch, 1.0))
+                pitch = max(48, min(84, pitch + rng.choice([0, 2, -2, 3, -3, 5, -5])))
+            distractors.append(Song(id=f"d{i}", title=f"D{i}", segment="folk",
+                                    notes=tuple(notes)))
+        matcher = Matcher(SEED_SONGS + distractors)
+        self.assertTrue(matcher._index)  # pre-filter engaged
+        song = BY_ID["fur-elise"]
+        midis = [m for m, _ in song.notes[:14]]
+        top = matcher.identify(notes_from(midis, dur=0.25))
+        self.assertEqual(top[0].song.id, "fur-elise")
+
+
 class TestSynth(unittest.TestCase):
     def test_deterministic_with_seed(self):
         a, _ = synthesize_hum(BY_ID["twinkle"], "bad", np.random.default_rng(3))
