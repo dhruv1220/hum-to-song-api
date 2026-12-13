@@ -8,7 +8,7 @@ Note the circularity limit: query hums derive from the same extracted
 melody the matcher searches, so this measures pipeline robustness and
 distractor confusion, not extraction fidelity vs the original recording.
 
-Usage: python3 benchmark_catalog.py [--n 50] [--seed 20261212]
+Usage: python3 benchmark_catalog.py [--n 50] [--seed 20261212] [--excerpt random|hook]
 """
 
 from __future__ import annotations
@@ -31,6 +31,9 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--seed", type=int, default=20261212)
     ap.add_argument("--catalog", default="data/catalog.jsonl")
+    ap.add_argument("--excerpt", choices=("random", "hook"), default="random",
+                    help="random window (hard, unrealistic) or most-repeated "
+                         "hook passage (what people actually hum)")
     args = ap.parse_args()
 
     catalog = load_catalog(args.catalog)
@@ -42,7 +45,7 @@ def main() -> None:
     for i in range(args.n):
         song = catalog[int(rng.integers(0, len(catalog)))]
         var = variants[i]
-        audio, meta = synthesize_hum(song, var, rng)
+        audio, meta = synthesize_hum(song, var, rng, excerpt_mode=args.excerpt)
         notes = extract_notes(audio, SR)
         matches = matcher.identify(notes, top_k=5)
         top_ids = [m.song.id for m in matches]
@@ -62,7 +65,7 @@ def main() -> None:
                            "top5": round(sum(r["top5_hit"] for r in rs) / len(rs), 3)}
     summary = {
         "kind": "synthesized-proxy at catalog scale (NOT human hums)",
-        "n": args.n, "seed": args.seed,
+        "n": args.n, "seed": args.seed, "excerpt": args.excerpt,
         "catalog_size": len(catalog), "db_size": len(SEED_SONGS) + len(catalog),
         "top1": round(sum(r["top1_hit"] for r in rows) / args.n, 3),
         "top5": round(sum(r["top5_hit"] for r in rows) / args.n, 3),
@@ -71,7 +74,7 @@ def main() -> None:
     }
     print(json.dumps(summary, indent=2))
     stamp = time.strftime("%Y-%m-%d")
-    with open(f"results/catalog-benchmark-{stamp}.json", "w") as f:
+    with open(f"results/catalog-benchmark-{stamp}-{args.excerpt}.json", "w") as f:
         json.dump({"summary": summary, "rows": rows}, f, indent=2)
 
 

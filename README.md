@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-12)
+## Status (2026-12-13)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -17,14 +17,16 @@ off-key shifts, 43-song seed DB): **top-1 70%, top-5 86%**; good hums
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
-Catalog scale is the hard part: ingesting the Lakh clean_midi subset
-(17,256 files -> 4,824 catalog songs) and humming random excerpts from
-catalog melodies drops proxy accuracy to **top-1 28%, top-5 42%**
-(good hums 50%/65%). Random verse/bridge excerpts are far less
-distinctive than hooks, extraction sometimes picks accompaniment, and
-4.9k real melodies contain many near-matches. Closing this gap —
-hook-aware indexing, better lead-melody extraction, re-ranking — is
-the current work, ahead of the human-hum gate.
+Catalog scale is the hard part. Against the ingested Lakh clean_midi
+catalog (17,256 files -> 4,824 songs; 4,867 with the seed DB), proxy
+accuracy depends heavily on what is hummed: **top-1 35%, top-5 41%**
+for hook excerpts (the most-repeated passage, n=100) vs **18% / 29%**
+for uniform random windows (n=150), which are shorter and far less
+distinctive than anything a person hums. Diagnosis and validation:
+`results/catalog-scale-2026-12-13.md`. Closing this gap — query
+quality (repeat re-articulation), lead-melody extraction quality,
+passage-level references — is the current work, ahead of the
+human-hum gate.
 
 ## How it works
 
@@ -35,10 +37,13 @@ the current work, ahead of the human-hum gate.
    sequences (key- and tempo-invariant) aligned against the reference DB
    with an edit-distance DP that is local in the reference (a hum is an
    excerpt) and forgiving of off-by-a-semitone notes, octave jumps,
-   dropped notes, and merged repeated notes. Above 500 songs an
-   interval n-gram pre-filter (exact + bucketed-contour grams, IDF
-   weighted) picks 300 candidates for the DP: 199ms/query at a 5k-song
-   DB vs 3.1s for exact search, with no accuracy loss on the proxy set.
+   dropped notes, and merged repeated notes. The DP row is vectorized
+   with numpy (cumulative-min skip chain; equivalence-tested against
+   the plain-Python reference). Above 500 songs an interval n-gram
+   pre-filter (exact + bucketed-contour grams, IDF weighted,
+   length-normalized so long catalog melodies don't crowd out the true
+   song) picks 1,000 candidates for the DP, and ranking adds a small
+   reference-length penalty: ~0.7s/query at a 4.9k-song DB.
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
@@ -51,15 +56,19 @@ the current work, ahead of the human-hum gate.
    Colin Raffel, *Learning-Based Methods for Comparing Sequences, with
    Applications to Audio-to-MIDI Alignment and Matching*, PhD thesis,
    Columbia University, 2016) and is not committed to this repo.
-4. **Proxy hums** (`humto/synth.py`) — renders melody excerpts as
-   hum-like tones with human imperfections (good / bad / off-key
-   variants) so the matcher can be measured before human recordings exist.
+4. **Proxy hums** (`humto/synth.py`, `humto/hook.py`) — renders melody
+   excerpts as hum-like tones with human imperfections (good / bad /
+   off-key variants) so the matcher can be measured before human
+   recordings exist. Excerpts are uniform random windows or, with
+   `--excerpt hook`, the most-repeated ~24-beat passage a person would
+   actually hum.
 
 ## Try it
 
 ```bash
 python3 identify.py path/to/hum.wav        # WAV, any sample rate, mono/stereo
-python3 benchmark.py --n 50                # synthesized-proxy benchmark
+python3 benchmark.py --n 50                # synthesized-proxy benchmark (seed DB)
+python3 benchmark_catalog.py --n 100 --excerpt hook   # catalog scale (needs data/catalog.jsonl)
 python3 -m unittest discover -s tests -v   # tests (stdlib unittest)
 ```
 
@@ -71,8 +80,8 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
-- [ ] Catalog-scale accuracy: hook-aware indexing, better melody
-      extraction, re-ranking (proxy top-1 28% at 4.9k songs today)
+- [ ] Catalog-scale accuracy: query/reference quality, passage-level
+      indexing (hook-excerpt proxy top-1 35% at 4.9k songs today)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
