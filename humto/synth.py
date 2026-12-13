@@ -18,25 +18,43 @@ from __future__ import annotations
 
 import numpy as np
 
+from .hook import find_hook
 from .melodies import Song
 
 SR = 16000
 
 
-def _excerpt(song: Song, rng: np.random.Generator, max_notes: int = 16) -> list[tuple[int, float]]:
+def _excerpt(
+    song: Song, rng: np.random.Generator, mode: str = "random", max_notes: int = 16
+) -> tuple[list[tuple[int, float]], int]:
+    """-> (excerpt notes, start index in the song).
+
+    random: uniform 10-16 note window (the original, harder-than-real
+    benchmark). hook: the most-repeated ~24-beat passage — what a
+    person actually hums for 10-15s. See humto/hook.py.
+    """
     notes = list(song.notes)
+    if mode == "hook":
+        start, length = find_hook(notes)
+        return notes[start : start + length], start
+    if mode != "random":
+        raise ValueError(f"unknown excerpt mode {mode!r}")
     if len(notes) <= max_notes:
-        return notes
+        return notes, 0
     length = int(rng.integers(10, max_notes + 1))
     start = int(rng.integers(0, len(notes) - length + 1))
-    return notes[start : start + length]
+    return notes[start : start + length], start
 
 
 def synthesize_hum(
-    song: Song, variant: str, rng: np.random.Generator, sr: int = SR
+    song: Song,
+    variant: str,
+    rng: np.random.Generator,
+    sr: int = SR,
+    excerpt_mode: str = "random",
 ) -> tuple[np.ndarray, dict]:
     """-> (audio float32, ground-truth/perturbation metadata)."""
-    notes = _excerpt(song, rng)
+    notes, excerpt_start = _excerpt(song, rng, mode=excerpt_mode)
     transpose = int(rng.integers(-5, 6))
     beat_s = float(rng.uniform(0.38, 0.55))  # seconds per beat
     if variant == "good":
@@ -125,6 +143,8 @@ def synthesize_hum(
         "key_shift_at_note": shift_at,
         "key_shift_semitones": shift,
         "excerpt_notes": len(notes),
+        "excerpt_start": excerpt_start,
+        "excerpt_mode": excerpt_mode,
         "duration_s": round(len(x) / sr, 2),
     }
     return x, meta

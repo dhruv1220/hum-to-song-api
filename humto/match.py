@@ -11,12 +11,21 @@ Cost model, tuned for how people actually hum:
 - octave-displaced interval: cheap-ish (hummer or tracker octave jump)
 - contour flip (up vs down): expensive
 - dropped / extra note: one gap penalty
+
+The DP row is vectorized with numpy: the skip-reference chain
+cur[j] = min(base[j], cur[j-1] + skip_cost[j]) is a cumulative minimum
+once skip costs are prefix-summed, so each query interval is one pass
+over the reference instead of a Python loop per cell. align_cost() is
+the plain-Python reference implementation; the test suite pins the
+vectorized path to it on randomized inputs.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+
+import numpy as np
 
 from .melodies import Song
 from .pitch import Note
@@ -30,7 +39,11 @@ class Match:
     song: Song
     cost: float  # total alignment cost
     cost_per_interval: float
-    confidence: float  # 0..1, monotone in cost_per_interval
+    confidence: float  # 0..1, monotone in score
+    # Ranking score: cost_per_interval plus a reference-length penalty
+    # (see Matcher.LENGTH_PENALTY). Equals cost_per_interval when the
+    # penalty is disabled.
+    score: float = 0.0
 
 
 def _features(midis: list[int], durations: list[float]) -> tuple[list[int], list[float]]:
@@ -63,7 +76,11 @@ def _sub_cost(q_int: int, r_int: int, q_rhy: float, r_rhy: float) -> float:
 
 
 def align_cost(q_int: list[int], q_rhy: list[float], r_int: list[int], r_rhy: list[float]) -> float:
-    """Min cost of aligning the whole query to a contiguous reference span."""
+    """Min cost of aligning the whole query to a contiguous reference span.
+
+    Plain-Python reference implementation (see _align_cost_np for the
+    vectorized equivalent used by Matcher).
+    """
     m, n = len(q_int), len(r_int)
     if m == 0:
         return float("inf")
@@ -83,34 +100,117 @@ def align_cost(q_int: list[int], q_rhy: list[float], r_int: list[int], r_rhy: li
     return min(prev)
 
 
+class _RefArrays:
+    """Precomputed numpy form of one reference melody for the DP."""
+
+    __slots__ = ("r_int", "r_rhy", "prefix_skip")
+
+    def __init__(self, r_int: list[int], r_rhy: list[float]):
+        self.r_int = np.asarray(r_int, dtype=np.int64)
+        self.r_rhy = np.asarray(r_rhy, dtype=np.float64)
+        skip = np.where(self.r_int == 0, REPEAT_GAP_COST, GAP_COST)
+        # prefix_skip[j] = cost of skipping the first j reference intervals
+        self.prefix_skip = np.concatenate(([0.0], np.cumsum(skip)))
+
+
+def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> float:
+    """Vectorized align_cost; must agree with the reference exactly."""
+    m = len(q_int)
+    n = len(ref.r_int)
+    if m == 0:
+        return float("inf")
+    if n == 0:
+        return GAP_COST * m
+    r_int, r_rhy, prefix_skip = ref.r_int, ref.r_rhy, ref.prefix_skip
+    prev = np.zeros(n + 1)  # dp[0][j] = 0: excerpt may start anywhere
+    for i in range(m):
+        qi, qr = q_int[i], q_rhy[i]
+        d = qi - r_int
+        d_oct = d - 12 * np.round(d / 12).astype(np.int64)
+        ad = np.abs(d_oct)
+        pitch = np.select(
+            [ad == 0, ad == 1, ad == 2],
+            [0.0, 0.3, 0.9],
+            default=1.4 + 0.1 * np.minimum(ad, 6),
+        )
+        pitch = pitch + np.where(d != d_oct, 0.35, 0.0)
+        if qi != 0:
+            flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
+            pitch = pitch + np.where(flip, 0.5, 0.0)
+        sub = pitch + 0.2 * np.minimum(np.abs(qr - r_rhy), 1.5)
+        # Extra note in the hum; cheap if it's a re-articulated repeat.
+        drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
+        base = np.empty(n + 1)
+        base[0] = GAP_COST * (i + 1)
+        base[1:] = np.minimum(prev[:-1] + sub, prev[1:] + drop_cost)
+        # Skip-reference chain: cur[j] = min(base[j], cur[j-1] + skip[j])
+        #   = prefix_skip[j] + min_{k<=j} (base[k] - prefix_skip[k])
+        prev = prefix_skip + np.minimum.accumulate(base - prefix_skip)
+    return float(prev.min())
+
+
 class Matcher:
     """Alignment matcher with an interval n-gram pre-filter for catalog scale.
 
-    DP alignment against every song is ~3s/query at 5k songs (~100s at
-    Lakh scale, 176k), so above PREFILTER_MIN_DB songs we first rank
-    candidates by IDF-weighted interval bigram/trigram overlap and run
-    the DP only on the top PREFILTER_CANDIDATES. Small DBs skip the
-    pre-filter entirely (exact search).
+    Above PREFILTER_MIN_DB songs we first rank candidates by
+    IDF-weighted interval bigram/trigram overlap and run the DP only on
+    the top PREFILTER_CANDIDATES. Small DBs skip the pre-filter entirely
+    (exact search).
+
+    Pre-filter scores are divided by sqrt(distinct grams in the song):
+    catalog melodies run to hundreds of notes, and without length
+    normalization long songs match every query gram somewhere and crowd
+    the true song out of the pool. (Diagonal/proximity scoring was also
+    tried and added ~nothing over the length norm, so it is not used.)
+
+    Pool recall is the dominant loss at catalog scale, and the
+    vectorized DP makes a 1,000-song pool affordable (~0.7s/query at
+    4.9k songs on a shared vCPU, vs 0.22s for pool 300). Validation
+    2026-12-13, identical cached proxy hums, old config (pool 300, no
+    norm, no length penalty) -> this config: random-excerpt n=150
+    top-1 17.3% -> 18.0%, top-5 26.7% -> 28.7%, pool recall 41% -> 60%;
+    hook-excerpt n=100 top-1 29% -> 35%, top-5 34% -> 41%. Pool 2000
+    adds ~1-2 points at ~2x latency; raise PREFILTER_CANDIDATES if
+    latency budget allows.
     """
 
     PREFILTER_MIN_DB = 500
-    PREFILTER_CANDIDATES = 300
+    PREFILTER_CANDIDATES = 1000
+    # Local alignment over a several-hundred-note reference gives long
+    # songs more chances to fit a short hum by luck, so ranking adds
+    # LENGTH_PENALTY * log(ref_len / median_ref_len) to the cost per
+    # interval. Tuned 2026-12-13 on 60 catalog proxy hums, pool 1000:
+    # top-1 25% -> 30%, top-5 35% -> 38% (alpha 0.02-0.05 all similar;
+    # 0.12 overcorrects). Without it, widening the pool from 300 to
+    # 1000 *hurt* top-1 despite better recall.
+    LENGTH_PENALTY = 0.03
 
     def __init__(self, songs: list[Song]):
         self.songs = songs
         self._ref = []
+        self._ref_np = []
         for s in songs:
             midis = [m for m, _ in s.notes]
             durs = [d for _, d in s.notes]
-            self._ref.append(_features(midis, durs))
+            feats = _features(midis, durs)
+            self._ref.append(feats)
+            self._ref_np.append(_RefArrays(*feats))
         # Two indexes: exact interval n-grams, and bucketed-contour
         # trigrams (step/skip/leap classes) that survive off-by-a-semitone
         # hum errors which destroy exact grams.
         self._index: dict[tuple, list[int]] = {}
+        self._distinct_grams = np.ones(len(songs))
         if len(songs) > self.PREFILTER_MIN_DB:
             for idx, (r_int, _) in enumerate(self._ref):
-                for gram in self._ngrams(r_int):
+                grams = self._ngrams(r_int)
+                self._distinct_grams[idx] = max(1, len(grams))
+                for gram in grams:
                     self._index.setdefault(gram, []).append(idx)
+        self._length_norm = np.sqrt(self._distinct_grams)
+        ref_lens = np.array([len(s.notes) for s in songs], dtype=float)
+        self._log_len_rel = np.log(np.maximum(ref_lens, 1.0)) - math.log(
+            max(float(np.median(ref_lens)), 1.0)
+        )
 
     @staticmethod
     def _bucket(interval: int) -> int:
@@ -143,7 +243,11 @@ class Matcher:
                 weight *= 0.5  # contour grams are a tolerant fallback
             for idx in postings:
                 scores[idx] = scores.get(idx, 0.0) + weight
-        ranked = sorted(scores, key=lambda i: scores[i], reverse=True)
+        ranked = sorted(
+            scores,
+            key=lambda i: scores[i] / self._length_norm[i],
+            reverse=True,
+        )
         return ranked[: self.PREFILTER_CANDIDATES]
 
     def identify(self, notes: list[Note], top_k: int = 5) -> list[Match]:
@@ -152,18 +256,21 @@ class Matcher:
         q_int, q_rhy = _features([n.midi for n in notes], [n.duration for n in notes])
         if self._index:
             cand = self._candidates(q_int)
-            pool = [(self.songs[i], self._ref[i]) for i in cand] or list(
-                zip(self.songs, self._ref)
-            )
+            pool = cand or list(range(len(self.songs)))
         else:
-            pool = list(zip(self.songs, self._ref))
+            pool = list(range(len(self.songs)))
         scored = []
-        for song, (r_int, r_rhy) in pool:
-            cost = align_cost(q_int, q_rhy, r_int, r_rhy)
+        for idx in pool:
+            cost = _align_cost_np(q_int, q_rhy, self._ref_np[idx])
             cpi = cost / len(q_int)
+            # Length penalty only at catalog scale, where reference
+            # lengths vary by orders of magnitude; on a small curated DB
+            # it is noise (seed-DB proxy top-5 86% -> 84% with it on).
+            alpha = self.LENGTH_PENALTY if self._index else 0.0
+            score = cpi + alpha * float(self._log_len_rel[idx])
             scored.append(
-                Match(song=song, cost=cost, cost_per_interval=cpi,
-                      confidence=1.0 / (1.0 + cpi))
+                Match(song=self.songs[idx], cost=cost, cost_per_interval=cpi,
+                      confidence=1.0 / (1.0 + max(score, 0.0)), score=score)
             )
-        scored.sort(key=lambda mt: mt.cost_per_interval)
+        scored.sort(key=lambda mt: mt.score)
         return scored[:top_k]

@@ -1,0 +1,226 @@
+{
+  "random150": {
+    "A old pool300 raw a0": {
+      "top1": 0.173,
+      "top5": 0.267,
+      "pool_recall": 0.407,
+      "by_variant": {
+        "good": {
+          "n": 60,
+          "top1": 0.283,
+          "top5": 0.4
+        },
+        "bad": {
+          "n": 60,
+          "top1": 0.05,
+          "top5": 0.1
+        },
+        "offkey": {
+          "n": 30,
+          "top1": 0.2,
+          "top5": 0.333
+        }
+      }
+    },
+    "B pool300 norm a.03": {
+      "top1": 0.173,
+      "top5": 0.273,
+      "pool_recall": 0.447,
+      "by_variant": {
+        "good": {
+          "n": 60,
+          "top1": 0.283,
+          "top5": 0.417
+        },
+        "bad": {
+          "n": 60,
+          "top1": 0.05,
+          "top5": 0.1
+        },
+        "offkey": {
+          "n": 30,
+          "top1": 0.2,
+          "top5": 0.333
+        }
+      }
+    },
+    "C pool500 norm a.03": {
+      "top1": 0.18,
+      "top5": 0.28,
+      "pool_recall": 0.513,
+      "by_variant": {
+        "good": {
+          "n": 60,
+          "top1": 0.283,
+          "top5": 0.4
+        },
+        "bad": {
+          "n": 60,
+          "top1": 0.067,
+          "top5": 0.117
+        },
+        "offkey": {
+          "n": 30,
+          "top1": 0.2,
+          "top5": 0.367
+        }
+      }
+    },
+    "D pool1000 norm a.03": {
+      "top1": 0.18,
+      "top5": 0.287,
+      "pool_recall": 0.6,
+      "by_variant": {
+        "good": {
+          "n": 60,
+          "top1": 0.283,
+          "top5": 0.4
+        },
+        "bad": {
+          "n": 60,
+          "top1": 0.083,
+          "top5": 0.133
+        },
+        "offkey": {
+          "n": 30,
+          "top1": 0.167,
+          "top5": 0.367
+        }
+      }
+    },
+    "E pool2000 norm a.03": {
+      "top1": 0.2,
+      "top5": 0.307,
+      "pool_recall": 0.76,
+      "by_variant": {
+        "good": {
+          "n": 60,
+          "top1": 0.283,
+          "top5": 0.4
+        },
+        "bad": {
+          "n": 60,
+          "top1": 0.117,
+          "top5": 0.183
+        },
+        "offkey": {
+          "n": 30,
+          "top1": 0.2,
+          "top5": 0.367
+        }
+      }
+    }
+  },
+  "hook100": {
+    "A old pool300 raw a0": {
+      "top1": 0.29,
+      "top5": 0.34,
+      "pool_recall": 0.4,
+      "by_variant": {
+        "good": {
+          "n": 40,
+          "top1": 0.45,
+          "top5": 0.5
+        },
+        "bad": {
+          "n": 40,
+          "top1": 0.225,
+          "top5": 0.275
+        },
+        "offkey": {
+          "n": 20,
+          "top1": 0.1,
+          "top5": 0.15
+        }
+      }
+    },
+    "B pool300 norm a.03": {
+      "top1": 0.34,
+      "top5": 0.4,
+      "pool_recall": 0.46,
+      "by_variant": {
+        "good": {
+          "n": 40,
+          "top1": 0.525,
+          "top5": 0.575
+        },
+        "bad": {
+          "n": 40,
+          "top1": 0.225,
+          "top5": 0.3
+        },
+        "offkey": {
+          "n": 20,
+          "top1": 0.2,
+          "top5": 0.25
+        }
+      }
+    },
+    "C pool500 norm a.03": {
+      "top1": 0.35,
+      "top5": 0.41,
+      "pool_recall": 0.49,
+      "by_variant": {
+        "good": {
+          "n": 40,
+          "top1": 0.55,
+          "top5": 0.6
+        },
+        "bad": {
+          "n": 40,
+          "top1": 0.225,
+          "top5": 0.3
+        },
+        "offkey": {
+          "n": 20,
+          "top1": 0.2,
+          "top5": 0.25
+        }
+      }
+    },
+    "D pool1000 norm a.03": {
+      "top1": 0.35,
+      "top5": 0.41,
+      "pool_recall": 0.58,
+      "by_variant": {
+        "good": {
+          "n": 40,
+          "top1": 0.55,
+          "top5": 0.6
+        },
+        "bad": {
+          "n": 40,
+          "top1": 0.225,
+          "top5": 0.3
+        },
+        "offkey": {
+          "n": 20,
+          "top1": 0.2,
+          "top5": 0.25
+        }
+      }
+    },
+    "E pool2000 norm a.03": {
+      "top1": 0.36,
+      "top5": 0.41,
+      "pool_recall": 0.67,
+      "by_variant": {
+        "good": {
+          "n": 40,
+          "top1": 0.575,
+          "top5": 0.625
+        },
+        "bad": {
+          "n": 40,
+          "top1": 0.225,
+          "top5": 0.275
+        },
+        "offkey": {
+          "n": 20,
+          "top1": 0.2,
+          "top5": 0.25
+        }
+      }
+    }
+  }
+}

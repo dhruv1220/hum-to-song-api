@@ -12,7 +12,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from humto.match import Matcher, align_cost
+from humto.hook import find_hook
+from humto.match import Matcher, _RefArrays, _align_cost_np, align_cost
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import extract_melody, read_midi, write_midi
 from humto.pitch import Note, extract_notes
@@ -87,6 +88,53 @@ class TestMatch(unittest.TestCase):
 
     def test_align_cost_exact_is_zero(self):
         self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
+
+
+class TestVectorizedDP(unittest.TestCase):
+    def test_np_matches_reference_on_random_inputs(self):
+        rng = np.random.default_rng(42)
+        for _ in range(300):
+            m = int(rng.integers(1, 20))
+            n = int(rng.integers(0, 60))
+            q_int = [int(x) for x in rng.integers(-14, 15, m)]
+            r_int = [int(x) for x in rng.integers(-14, 15, n)]
+            # sprinkle repeats and octave jumps, the cheap-cost paths
+            q_int = [0 if rng.random() < 0.3 else v for v in q_int]
+            r_int = [0 if rng.random() < 0.3 else v for v in r_int]
+            q_rhy = [float(x) for x in rng.uniform(-2, 2, m)]
+            r_rhy = [float(x) for x in rng.uniform(-2, 2, n)]
+            expected = align_cost(q_int, q_rhy, r_int, r_rhy)
+            got = _align_cost_np(q_int, q_rhy, _RefArrays(r_int, r_rhy))
+            self.assertAlmostEqual(got, expected, places=9)
+
+
+class TestHook(unittest.TestCase):
+    def test_finds_repeated_passage(self):
+        rng = np.random.default_rng(3)
+        verse = [(int(57 + rng.integers(0, 12)), 0.5) for _ in range(40)]
+        chorus = [(72, 1.0), (71, 1.0), (69, 1.0), (67, 2.0),
+                  (69, 1.0), (71, 1.0), (72, 2.0), (74, 1.0),
+                  (72, 1.0), (71, 1.0), (69, 1.0), (67, 2.0)]
+        notes = verse + chorus + verse[:20] + chorus + verse
+        start, length = find_hook(notes)
+        # window should overlap a chorus occurrence substantially
+        overlap = max(
+            len(set(range(start, start + length)) & set(range(c, c + len(chorus))))
+            for c in (40, 40 + len(chorus) + 20)
+        )
+        self.assertGreaterEqual(overlap, 8)
+        self.assertGreaterEqual(length, 10)
+
+    def test_short_song_returns_whole(self):
+        notes = [(60, 1.0)] * 6
+        self.assertEqual(find_hook(notes), (0, 6))
+
+    def test_synth_hook_mode_meta(self):
+        rng = np.random.default_rng(9)
+        audio, meta = synthesize_hum(BY_ID["ode-to-joy"], "good", rng,
+                                     excerpt_mode="hook")
+        self.assertEqual(meta["excerpt_mode"], "hook")
+        self.assertGreater(len(audio), SR)
 
 
 class TestPrefilter(unittest.TestCase):

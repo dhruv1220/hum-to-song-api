@@ -1,0 +1,512 @@
+{
+  "summary": {
+    "kind": "synthesized-proxy at catalog scale (NOT human hums)",
+    "n": 60,
+    "seed": 20261213,
+    "excerpt": "random",
+    "catalog_size": 4824,
+    "db_size": 4867,
+    "top1": 0.267,
+    "top5": 0.367,
+    "by_variant": {
+      "good": {
+        "n": 24,
+        "top1": 0.375,
+        "top5": 0.458
+      },
+      "bad": {
+        "n": 24,
+        "top1": 0.25,
+        "top5": 0.333
+      },
+      "offkey": {
+        "n": 12,
+        "top1": 0.083,
+        "top5": 0.25
+      }
+    },
+    "seconds_per_hum": 0.77
+  },
+  "rows": [
+    {
+      "song_id": "la-bouche--falling-in-love-radio-version",
+      "title": "Falling in Love (Radio Version) \u2014 La Bouche",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Falling in Love (Radio Version) \u2014 La Bouche"
+    },
+    {
+      "song_id": "rush--losing-it",
+      "title": "Losing It \u2014 Rush",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Material Girl.1 \u2014 Madonna"
+    },
+    {
+      "song_id": "johnny-rivers--rockin-pneumonia-1",
+      "title": "Rockin' Pneumonia.1 \u2014 Johnny Rivers",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Hymn of the Heart \u2014 Chick Corea"
+    },
+    {
+      "song_id": "chicago--aufforderung-zum-tanz-op-65",
+      "title": "Aufforderung zum Tanz, op. 65 \u2014 Chicago",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "And the Cradle Will Rock... \u2014 Van Halen"
+    },
+    {
+      "song_id": "the-beatles--i-wanna-be-your-man",
+      "title": "I Wanna Be Your Man \u2014 The Beatles",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Want Ads \u2014 Honey Cone"
+    },
+    {
+      "song_id": "rush--in-the-mood-1",
+      "title": "In the Mood.1 \u2014 Rush",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "In the Mood.1 \u2014 Rush"
+    },
+    {
+      "song_id": "abba--dancing-queen-8",
+      "title": "Dancing Queen.8 \u2014 ABBA",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Dancing Queen.8 \u2014 ABBA"
+    },
+    {
+      "song_id": "nirvana--sliver-1",
+      "title": "Sliver.1 \u2014 Nirvana",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Classical Gas \u2014 Mason Williams"
+    },
+    {
+      "song_id": "earth-wind-fire--fantasy-7",
+      "title": "Fantasy.7 \u2014 Earth, Wind & Fire",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Turn! Turn! Turn! \u2014 The Byrds"
+    },
+    {
+      "song_id": "beastie-boys--slow-ride-1",
+      "title": "Slow Ride.1 \u2014 Beastie Boys",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Wooden Heart (Muss I Denn) \u2014 Elvis Presley"
+    },
+    {
+      "song_id": "joni-mitchell--cactus-tree",
+      "title": "Cactus Tree \u2014 Joni Mitchell",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Only the Good Die Young \u2014 Billy Joel"
+    },
+    {
+      "song_id": "gloria-gaynor--never-can-say-goodbye-2",
+      "title": "Never Can Say Goodbye.2 \u2014 Gloria Gaynor",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Voglio una donna \u2014 Drupi"
+    },
+    {
+      "song_id": "queen--you-don-t-fool-me-2",
+      "title": "You Don't Fool Me.2 \u2014 Queen",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Bakerstreet.1 \u2014 Gerry Rafferty"
+    },
+    {
+      "song_id": "armstrong-louis--what-a-wonderful-world-1",
+      "title": "(What a) Wonderful World.1 \u2014 ARMSTRONG LOUIS",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "(What a) Wonderful World.1 \u2014 ARMSTRONG LOUIS"
+    },
+    {
+      "song_id": "weather-report--harlequin",
+      "title": "Harlequin \u2014 Weather Report",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "The Ballad of Dorothy Parker \u2014 Prince"
+    },
+    {
+      "song_id": "guns-n-roses--estranged",
+      "title": "Estranged \u2014 Guns N' Roses",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Magnet and Steel \u2014 Walter Egan"
+    },
+    {
+      "song_id": "eagles--desperado-5",
+      "title": "Desperado.5 \u2014 Eagles",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Desperado.5 \u2014 Eagles"
+    },
+    {
+      "song_id": "holly-buddy--rock-me-my-baby",
+      "title": "Rock Me My Baby \u2014 Holly Buddy",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Rock Me My Baby \u2014 Holly Buddy"
+    },
+    {
+      "song_id": "extreme--more-than-words-4",
+      "title": "More Than Words.4 \u2014 Extreme",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "More Than Words.4 \u2014 Extreme"
+    },
+    {
+      "song_id": "black-sabbath--supernaut",
+      "title": "Supernaut \u2014 Black Sabbath",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Supernaut.2 \u2014 Black Sabbath"
+    },
+    {
+      "song_id": "yazz-plastic-population--the-only-way-is-up",
+      "title": "The Only Way Is Up \u2014 Yazz & plastic population",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Quand j'serai KO \u2014 Alain Souchon"
+    },
+    {
+      "song_id": "en-vogue--my-lovin-you-re-never-gonna-get-it",
+      "title": "My Lovin (You're Never Gonna Get It) \u2014 En Vogue",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "sade--give-it-up",
+      "title": "Give It Up \u2014 Sade",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Stai con me \u2014 Antonello Venditti"
+    },
+    {
+      "song_id": "bach-johann-sebastian--2-part-invention-no-1-in-c-major-bwv-772-4",
+      "title": "2-Part Invention No. 1 in C major, BWV 772.4 \u2014 Bach Johann Sebastian",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Never Gonna Give You Up \u2014 Rick Astley"
+    },
+    {
+      "song_id": "garbage--medication",
+      "title": "Medication \u2014 Garbage",
+      "variant": "offkey",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Medication \u2014 Garbage"
+    },
+    {
+      "song_id": "backstreet-boys--more-than-that-4",
+      "title": "More Than That.4 \u2014 Backstreet Boys",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Le tue mani su di me \u2014 Antonello Venditti"
+    },
+    {
+      "song_id": "creed--what-s-this-life-for",
+      "title": "What's This Life For \u2014 Creed",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "On a Summer Night \u2014 Bellamy Brothers"
+    },
+    {
+      "song_id": "jimi-hendrix--1983-a-merman-i-should-turn-to-be",
+      "title": "1983... (A Merman I Should Turn to Be) \u2014 Jimi Hendrix",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "1983... (A Merman I Should Turn to Be) \u2014 Jimi Hendrix"
+    },
+    {
+      "song_id": "annie-lennox--no-more-i-love-you-s-1",
+      "title": "No More \"I Love You's\".1 \u2014 Annie Lennox",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Can You Forgive Her \u2014 Pet Shop Boys"
+    },
+    {
+      "song_id": "peter-paul-mary--puff",
+      "title": "Puff \u2014 Peter, Paul & Mary",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Hole In Your Soul \u2014 ABBA"
+    },
+    {
+      "song_id": "guns-n-roses--patience-1",
+      "title": "Patience.1 \u2014 Guns N' Roses",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Patience.1 \u2014 Guns N' Roses"
+    },
+    {
+      "song_id": "2-unlimited--the-real-thing",
+      "title": "The Real Thing \u2014 2 Unlimited",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "the-beatles--besame-mucho",
+      "title": "Besame Mucho \u2014 The Beatles",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Games People Play \u2014 Spinners"
+    },
+    {
+      "song_id": "the-cars--drive-1",
+      "title": "Drive.1 \u2014 The Cars",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Just in Time \u2014 Jule Styne"
+    },
+    {
+      "song_id": "tool--intermission",
+      "title": "Intermission \u2014 Tool",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Daisy Jane \u2014 America"
+    },
+    {
+      "song_id": "the-beatles--not-a-second-time",
+      "title": "Not a Second Time \u2014 The Beatles",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Not a Second Time \u2014 The Beatles"
+    },
+    {
+      "song_id": "britney-spears--lucky-1",
+      "title": "Lucky.1 \u2014 Britney Spears",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Working Man \u2014 Rush"
+    },
+    {
+      "song_id": "sade--give-it-up",
+      "title": "Give It Up \u2014 Sade",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Stop Loving You \u2014 Toto"
+    },
+    {
+      "song_id": "the-beatles--mother-nature-s-son-1",
+      "title": "Mother Nature's Son.1 \u2014 The Beatles",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "On a Summer Night \u2014 Bellamy Brothers"
+    },
+    {
+      "song_id": "nine-inch-nails--dead-souls",
+      "title": "Dead Souls \u2014 Nine Inch Nails",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Quiereme mucho \u2014 Julio Iglesias"
+    },
+    {
+      "song_id": "bach-johann-sebastian--brandenburgisches-konzert-nr-1-f-dur-bwv-1046-iv-menuet-trio-menuet-polonaise-me",
+      "title": "Brandenburgisches Konzert Nr. 1 F-Dur, BWV 1046: IV. Menuet - Trio - Menuet - Polonaise - Menuet - Trio - Menuet.7 \u2014 Bach Johann Sebastian",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Brandenburgisches Konzert Nr. 1 F-Dur, BWV 1046: IV. Menuet - Trio - Menuet - Polonaise - Menuet - Trio - Menuet.7 \u2014 Bach Johann Sebastian"
+    },
+    {
+      "song_id": "masini--vaffanculo-4",
+      "title": "Vaffanculo.4 \u2014 Masini",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "black-fooss--baby-i-love-you",
+      "title": "Baby I Love You \u2014 Black Fooss",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Immensamente \u2014 Tozzi"
+    },
+    {
+      "song_id": "lavinia-jones--sing-it-to-you",
+      "title": "Sing It to You \u2014 Lavinia Jones",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Holier Than Thou.1 \u2014 Metallica"
+    },
+    {
+      "song_id": "klein-orkest--over-de-muur",
+      "title": "Over de muur \u2014 Klein Orkest",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Baby Its You \u2014 The Beatles"
+    },
+    {
+      "song_id": "genesis--invisible-touch-8",
+      "title": "Invisible Touch.8 \u2014 Genesis",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Le Dernier qui a parle \u2014 Amina"
+    },
+    {
+      "song_id": "brassens-georges--le-fossoyeur",
+      "title": "Le Fossoyeur \u2014 Brassens Georges",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Jesse Hold On \u2014 B*Witched"
+    },
+    {
+      "song_id": "alanis-morissette--all-i-really-want",
+      "title": "All I Really Want \u2014 Alanis Morissette",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Se stiamo insieme \u2014 Riccardo Cocciante"
+    },
+    {
+      "song_id": "the-beatles--hello-goodbye-5",
+      "title": "Hello Goodbye.5 \u2014 The Beatles",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Hello Goodbye.5 \u2014 The Beatles"
+    },
+    {
+      "song_id": "the-alan-parsons-project--the-tell-tale-heart-1",
+      "title": "The Tell-Tale Heart.1 \u2014 The Alan Parsons Project",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Four Sticks \u2014 Led Zeppelin"
+    },
+    {
+      "song_id": "joe-jackson--steppin-out-1",
+      "title": "Steppin' Out.1 \u2014 Joe Jackson",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Steppin' Out.1 \u2014 Joe Jackson"
+    },
+    {
+      "song_id": "prince--1999-5",
+      "title": "1999.5 \u2014 Prince",
+      "variant": "good",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "1999.5 \u2014 Prince"
+    },
+    {
+      "song_id": "sinatra--night-and-day",
+      "title": "Night and Day \u2014 Sinatra",
+      "variant": "bad",
+      "top1_hit": true,
+      "top5_hit": true,
+      "got": "Night and Day \u2014 Sinatra"
+    },
+    {
+      "song_id": "nada-surf--popular",
+      "title": "Popular \u2014 Nada Surf",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "When I'm 64.2 \u2014 The Beatles"
+    },
+    {
+      "song_id": "sam--woolly-bully",
+      "title": "Woolly Bully \u2014 SAM",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Rockin' Pneumonia.1 \u2014 Johnny Rivers"
+    },
+    {
+      "song_id": "roxette--listen-to-your-heart-6",
+      "title": "Listen to Your Heart.6 \u2014 Roxette",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Girls on Film.1 \u2014 Duran Duran"
+    },
+    {
+      "song_id": "sam-the-sham-the-pharaohs--wooly-bully",
+      "title": "Wooly Bully \u2014 Sam the Sham & The Pharaohs",
+      "variant": "good",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": null
+    },
+    {
+      "song_id": "korn--divine",
+      "title": "Divine \u2014 Korn",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Red Red Wine.1 \u2014 UB40"
+    },
+    {
+      "song_id": "bee-gees--i-started-a-joke-2",
+      "title": "I Started a Joke.2 \u2014 Bee Gees",
+      "variant": "bad",
+      "top1_hit": false,
+      "top5_hit": true,
+      "got": "Need Some Love \u2014 Rush"
+    },
+    {
+      "song_id": "green-day--emenius-sleepus-1",
+      "title": "Emenius Sleepus.1 \u2014 Green Day",
+      "variant": "offkey",
+      "top1_hit": false,
+      "top5_hit": false,
+      "got": "Something.5 \u2014 The Beatles"
+    }
+  ]
+}
