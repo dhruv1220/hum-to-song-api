@@ -5,35 +5,37 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-13)
+## Status (2026-12-14)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
 comes before building the hosted `POST /v1/identify-hum` service.
 
 Proxy benchmark (50 synthesized hums with drift/jitter/dropped notes/
-off-key shifts, 43-song seed DB): **top-1 70%, top-5 86%**; good hums
-100% top-1, deliberately bad hums 50% top-1 / 70% top-5. See
+off-key shifts, 43-song seed DB): **top-1 76%, top-5 78%**. See
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
 Catalog scale is the hard part. Against the ingested Lakh clean_midi
 catalog (17,256 files -> 4,824 songs; 4,867 with the seed DB), proxy
-accuracy depends heavily on what is hummed: **top-1 35%, top-5 41%**
-for hook excerpts (the most-repeated passage, n=100) vs **18% / 29%**
+accuracy depends heavily on what is hummed: **top-1 37%, top-5 43%**
+for hook excerpts (the most-repeated passage, n=100) vs **21% / 36%**
 for uniform random windows (n=150), which are shorter and far less
-distinctive than anything a person hums. Diagnosis and validation:
-`results/catalog-scale-2026-12-13.md`. Closing this gap — query
-quality (repeat re-articulation), lead-melody extraction quality,
-passage-level references — is the current work, ahead of the
-human-hum gate.
+distinctive than anything a person hums. The 2026-12-14 change —
+run-length collapsing repeated notes on both sides, since segmentation
+merges re-articulated repeats while catalog melodies are ~40% repeats —
+took pre-filter pool recall from ~59% to ~72% and combined top-5 from
+34% to 39% on identical queries (`results/collapsed-repeats-2026-12-14.md`).
+DP ranking is now the bottleneck, ahead of the human-hum gate.
 
 ## How it works
 
 1. **Pitch extraction** (`humto/pitch.py`) — YIN fundamental-frequency
    tracking (numpy, no ML runtime), median smoothing, de-fluttered note
    segmentation. Monophonic hum/sing/whistle only.
-2. **Matching** (`humto/match.py`) — pitch-interval + duration-ratio
+2. **Matching** (`humto/match.py`) — repeated notes run-length collapsed
+   on both sides (segmentation merges re-articulated repeats; catalog
+   melodies are ~40% repeats), then pitch-interval + duration-ratio
    sequences (key- and tempo-invariant) aligned against the reference DB
    with an edit-distance DP that is local in the reference (a hum is an
    excerpt) and forgiving of off-by-a-semitone notes, octave jumps,
@@ -81,7 +83,7 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
 - [ ] Catalog-scale accuracy: query/reference quality, passage-level
-      indexing (hook-excerpt proxy top-1 35% at 4.9k songs today)
+      indexing (hook-excerpt proxy top-1 37% at 4.9k songs today)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier

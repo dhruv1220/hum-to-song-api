@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.hook import find_hook
-from humto.match import Matcher, _RefArrays, _align_cost_np, align_cost
+from humto.match import Matcher, _RefArrays, _align_cost_np, _collapse, align_cost
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import extract_melody, read_midi, write_midi
 from humto.pitch import Note, extract_notes
@@ -106,6 +106,36 @@ class TestVectorizedDP(unittest.TestCase):
             expected = align_cost(q_int, q_rhy, r_int, r_rhy)
             got = _align_cost_np(q_int, q_rhy, _RefArrays(r_int, r_rhy))
             self.assertAlmostEqual(got, expected, places=9)
+
+
+class TestCollapse(unittest.TestCase):
+    def test_collapse_sums_durations(self):
+        midis, durs = _collapse([60, 60, 60, 62, 62, 60], [1, 1, 2, 0.5, 0.5, 1])
+        self.assertEqual(midis, [60, 62, 60])
+        self.assertEqual(durs, [4, 1.0, 1])
+
+    def test_repeat_split_invariance(self):
+        # Reference with re-articulated repeats; query with repeats merged
+        # by segmentation (and vice versa) must identify identically.
+        from humto.melodies import Song
+        ref = Song(id="rep", title="Rep", segment="pop",
+                   notes=tuple((m, 1.0) for m in
+                               [60, 60, 60, 64, 64, 67, 67, 67, 64, 62, 62, 60]))
+        other = Song(id="oth", title="Oth", segment="pop",
+                     notes=tuple((m, 1.0) for m in
+                                 [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65]))
+        matcher = Matcher([ref, other])
+        merged = [Note(midi=m, start=0, end=d) for m, d in
+                  zip([60, 64, 67, 64, 62, 60], [2.7, 1.8, 2.7, 0.9, 1.8, 0.9])]
+        split = notes_from([60, 60, 60, 64, 64, 67, 67, 67, 64, 62, 62, 60], dur=0.3)
+        self.assertEqual(matcher.identify(merged)[0].song.id, "rep")
+        self.assertEqual(matcher.identify(split)[0].song.id, "rep")
+        self.assertAlmostEqual(matcher.identify(merged)[0].cost,
+                               matcher.identify(split)[0].cost, places=9)
+
+    def test_all_same_pitch_query_no_match(self):
+        matcher = Matcher(SEED_SONGS)
+        self.assertEqual(matcher.identify(notes_from([60, 60, 60, 60])), [])
 
 
 class TestHook(unittest.TestCase):
