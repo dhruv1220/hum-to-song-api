@@ -12,6 +12,20 @@ Cost model, tuned for how people actually hum:
 - contour flip (up vs down): expensive
 - dropped / extra note: one gap penalty
 
+Both sides are run-length collapsed before feature extraction:
+consecutive same-pitch notes merge into one note with summed duration.
+Catalog melodies are ~40% repeated-note intervals, but pitch
+segmentation merges re-articulated repeats in a hum almost always
+(measured 2026-12-14: 7 repeat intervals in 2,472 extracted query
+intervals), so uncollapsed references and queries live in different
+representations — every pre-filter gram containing a repeat is
+unmatchable, and the DP pays repeat-skip + rhythm-mismatch costs on
+the true song. Collapsing makes matching invariant to whether repeats
+were split, at the cost of repeat-count detail (run duration retains
+most of it). Validation on identical cached proxy queries, catalog
+scale: pool recall 58% -> 72% (hook excerpts) / 60% -> 71% (random),
+combined top-1 26.0% -> 28.4%, top-5 34.0% -> 39.2%.
+
 The DP row is vectorized with numpy: the skip-reference chain
 cur[j] = min(base[j], cur[j-1] + skip_cost[j]) is a cumulative minimum
 once skip costs are prefix-summed, so each query interval is one pass
@@ -53,6 +67,19 @@ def _features(midis: list[int], durations: list[float]) -> tuple[list[int], list
         r = math.log2(max(durations[i + 1], 1e-3) / max(durations[i], 1e-3))
         rhythms.append(max(-2.0, min(2.0, r)))
     return intervals, rhythms
+
+
+def _collapse(midis: list[int], durations: list[float]) -> tuple[list[int], list[float]]:
+    """Run-length compress consecutive same-pitch notes, summing durations."""
+    out_m: list[int] = []
+    out_d: list[float] = []
+    for m, d in zip(midis, durations):
+        if out_m and out_m[-1] == m:
+            out_d[-1] += d
+        else:
+            out_m.append(m)
+            out_d.append(d)
+    return out_m, out_d
 
 
 def _sub_cost(q_int: int, r_int: int, q_rhy: float, r_rhy: float) -> float:
@@ -172,26 +199,31 @@ class Matcher:
     hook-excerpt n=100 top-1 29% -> 35%, top-5 34% -> 41%. Pool 2000
     adds ~1-2 points at ~2x latency; raise PREFILTER_CANDIDATES if
     latency budget allows.
+
+    2026-12-14: run-length collapsing both sides (see module docstring)
+    took pool recall to 72%/71% and combined top-1/top-5 to
+    28.4%/39.2% on the same cached queries; DP ranking is now the
+    bottleneck (true song in pool but outside top-5), not recall.
     """
 
     PREFILTER_MIN_DB = 500
     PREFILTER_CANDIDATES = 1000
     # Local alignment over a several-hundred-note reference gives long
-    # songs more chances to fit a short hum by luck, so ranking adds
+    # songs more chances to fit a short hum by luck, so ranking can add
     # LENGTH_PENALTY * log(ref_len / median_ref_len) to the cost per
-    # interval. Tuned 2026-12-13 on 60 catalog proxy hums, pool 1000:
-    # top-1 25% -> 30%, top-5 35% -> 38% (alpha 0.02-0.05 all similar;
-    # 0.12 overcorrects). Without it, widening the pool from 300 to
-    # 1000 *hurt* top-1 despite better recall.
-    LENGTH_PENALTY = 0.03
+    # interval. In the uncollapsed representation 0.03 helped
+    # (2026-12-13); in collapsed space it no longer does — measured
+    # 2026-12-14 on 250 cached catalog queries, alpha 0 beat 0.03 on
+    # combined top-1 (28.4% vs 27.2%) at similar top-5, so it is off.
+    # Kept as a knob for re-tuning as the catalog grows.
+    LENGTH_PENALTY = 0.0
 
     def __init__(self, songs: list[Song]):
         self.songs = songs
         self._ref = []
         self._ref_np = []
         for s in songs:
-            midis = [m for m, _ in s.notes]
-            durs = [d for _, d in s.notes]
+            midis, durs = _collapse([m for m, _ in s.notes], [d for _, d in s.notes])
             feats = _features(midis, durs)
             self._ref.append(feats)
             self._ref_np.append(_RefArrays(*feats))
@@ -207,7 +239,7 @@ class Matcher:
                 for gram in grams:
                     self._index.setdefault(gram, []).append(idx)
         self._length_norm = np.sqrt(self._distinct_grams)
-        ref_lens = np.array([len(s.notes) for s in songs], dtype=float)
+        ref_lens = np.array([len(f[0]) + 1 for f in self._ref], dtype=float)
         self._log_len_rel = np.log(np.maximum(ref_lens, 1.0)) - math.log(
             max(float(np.median(ref_lens)), 1.0)
         )
@@ -253,7 +285,10 @@ class Matcher:
     def identify(self, notes: list[Note], top_k: int = 5) -> list[Match]:
         if len(notes) < 3:
             return []
-        q_int, q_rhy = _features([n.midi for n in notes], [n.duration for n in notes])
+        q_midis, q_durs = _collapse([n.midi for n in notes], [n.duration for n in notes])
+        if len(q_midis) < 3:
+            return []
+        q_int, q_rhy = _features(q_midis, q_durs)
         if self._index:
             cand = self._candidates(q_int)
             pool = cand or list(range(len(self.songs)))
@@ -265,7 +300,8 @@ class Matcher:
             cpi = cost / len(q_int)
             # Length penalty only at catalog scale, where reference
             # lengths vary by orders of magnitude; on a small curated DB
-            # it is noise (seed-DB proxy top-5 86% -> 84% with it on).
+            # it is noise. Currently 0.0 even at catalog scale (see
+            # LENGTH_PENALTY).
             alpha = self.LENGTH_PENALTY if self._index else 0.0
             score = cpi + alpha * float(self._log_len_rel[idx])
             scored.append(
