@@ -28,8 +28,10 @@ segmentation merges re-articulated repeats while catalog melodies are
 (`results/collapsed-repeats-2026-12-14.md`), and a gram-overlap
 ranking bonus + higher octave-displacement cost (2026-12-15) took
 pooled top-5 from 42.6% to 44.2% over 500 proxy queries including a
-fresh held-out set (`results/ranking-2026-12-15.md`). Pool recall
-(~71%) is again the ceiling, ahead of the human-hum gate.
+fresh held-out set, and raising the candidate pool to 4,000 (funded
+by a batched DP) took it to 45.8% (`results/ranking-2026-12-15.md`).
+Ranking quality against impostors is the ceiling, ahead of the
+human-hum gate.
 
 ## How it works
 
@@ -48,8 +50,8 @@ fresh held-out set (`results/ranking-2026-12-15.md`). Pool recall
    length-bucketed chunks. Above 500 songs an interval n-gram
    pre-filter (exact + bucketed-contour grams, IDF weighted,
    length-normalized so long catalog melodies don't crowd out the true
-   song) picks 1,000 candidates for the DP, and ranking subtracts a
-   small gram-overlap bonus: ~0.3s/hum end-to-end at a 4.9k-song DB.
+   song) picks 4,000 candidates for the DP, and ranking subtracts a
+   small gram-overlap bonus: ~0.7s/query at a 4.9k-song DB.
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
@@ -86,8 +88,8 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
-- [ ] Catalog-scale accuracy: pool recall (~71% today), passage-level
-      indexing, larger pools (hook-excerpt proxy top-1 37% at 4.9k songs)
+- [ ] Catalog-scale accuracy: ranking vs impostors, passage-level
+      indexing (hook-excerpt proxy top-1 37% at 4.9k songs)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
