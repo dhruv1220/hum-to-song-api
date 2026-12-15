@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-14)
+## Status (2026-12-15)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -18,15 +18,18 @@ accuracy.
 
 Catalog scale is the hard part. Against the ingested Lakh clean_midi
 catalog (17,256 files -> 4,824 songs; 4,867 with the seed DB), proxy
-accuracy depends heavily on what is hummed: **top-1 37%, top-5 43%**
+accuracy depends heavily on what is hummed: **top-1 37%, top-5 47%**
 for hook excerpts (the most-repeated passage, n=100) vs **21% / 36%**
-for uniform random windows (n=150), which are shorter and far less
-distinctive than anything a person hums. The 2026-12-14 change —
-run-length collapsing repeated notes on both sides, since segmentation
-merges re-articulated repeats while catalog melodies are ~40% repeats —
-took pre-filter pool recall from ~59% to ~72% and combined top-5 from
-34% to 39% on identical queries (`results/collapsed-repeats-2026-12-14.md`).
-DP ranking is now the bottleneck, ahead of the human-hum gate.
+for uniform random windows (n=150, 2026-12-14), which are shorter and
+far less distinctive than anything a person hums. Recent changes:
+run-length collapsing repeated notes on both sides (2026-12-14;
+segmentation merges re-articulated repeats while catalog melodies are
+~40% repeats) took pre-filter pool recall from ~59% to ~72%
+(`results/collapsed-repeats-2026-12-14.md`), and a gram-overlap
+ranking bonus + higher octave-displacement cost (2026-12-15) took
+pooled top-5 from 42.6% to 44.2% over 500 proxy queries including a
+fresh held-out set (`results/ranking-2026-12-15.md`). Pool recall
+(~71%) is again the ceiling, ahead of the human-hum gate.
 
 ## How it works
 
@@ -41,11 +44,12 @@ DP ranking is now the bottleneck, ahead of the human-hum gate.
    excerpt) and forgiving of off-by-a-semitone notes, octave jumps,
    dropped notes, and merged repeated notes. The DP row is vectorized
    with numpy (cumulative-min skip chain; equivalence-tested against
-   the plain-Python reference). Above 500 songs an interval n-gram
+   the plain-Python reference) and batched over the candidate pool in
+   length-bucketed chunks. Above 500 songs an interval n-gram
    pre-filter (exact + bucketed-contour grams, IDF weighted,
    length-normalized so long catalog melodies don't crowd out the true
-   song) picks 1,000 candidates for the DP, and ranking adds a small
-   reference-length penalty: ~0.7s/query at a 4.9k-song DB.
+   song) picks 1,000 candidates for the DP, and ranking subtracts a
+   small gram-overlap bonus: ~0.3s/hum end-to-end at a 4.9k-song DB.
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
@@ -82,8 +86,8 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
-- [ ] Catalog-scale accuracy: query/reference quality, passage-level
-      indexing (hook-excerpt proxy top-1 37% at 4.9k songs today)
+- [ ] Catalog-scale accuracy: pool recall (~71% today), passage-level
+      indexing, larger pools (hook-excerpt proxy top-1 37% at 4.9k songs)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
