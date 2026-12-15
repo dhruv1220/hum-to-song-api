@@ -13,7 +13,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.hook import find_hook
-from humto.match import Matcher, _RefArrays, _align_cost_np, _collapse, align_cost
+from humto.match import (Matcher, OCTAVE_COST, _RefArrays, _align_cost_np,
+                         _align_costs_batched, _collapse, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import extract_melody, read_midi, write_midi
 from humto.pitch import Note, extract_notes
@@ -108,6 +109,35 @@ class TestVectorizedDP(unittest.TestCase):
             self.assertAlmostEqual(got, expected, places=9)
 
 
+class TestBatchedDP(unittest.TestCase):
+    def test_batched_matches_reference_on_random_inputs(self):
+        rng = np.random.default_rng(7)
+        for _ in range(60):
+            m = int(rng.integers(1, 20))
+            q_int = [int(x) for x in rng.integers(-14, 15, m)]
+            q_int = [0 if rng.random() < 0.3 else v for v in q_int]
+            q_rhy = [float(x) for x in rng.uniform(-2, 2, m)]
+            refs, expected = [], []
+            for _ in range(40):  # >1 chunk-worth of lengths incl. empty
+                n = int(rng.integers(0, 80))
+                r_int = [int(x) for x in rng.integers(-14, 15, n)]
+                r_int = [0 if rng.random() < 0.3 else v for v in r_int]
+                r_rhy = [float(x) for x in rng.uniform(-2, 2, n)]
+                refs.append(_RefArrays(r_int, r_rhy))
+                expected.append(align_cost(q_int, q_rhy, r_int, r_rhy))
+            got = _align_costs_batched(q_int, q_rhy, refs)
+            for g, e in zip(got, expected):
+                self.assertAlmostEqual(g, e, places=9)
+
+    def test_octave_displacement_cost(self):
+        # Interval off by exactly an octave pays OCTAVE_COST, not 0.
+        self.assertAlmostEqual(
+            align_cost([14], [0.0], [2], [0.0]), OCTAVE_COST, places=9)
+        self.assertAlmostEqual(
+            _align_costs_batched([14], [0.0], [_RefArrays([2], [0.0])])[0],
+            OCTAVE_COST, places=9)
+
+
 class TestCollapse(unittest.TestCase):
     def test_collapse_sums_durations(self):
         midis, durs = _collapse([60, 60, 60, 62, 62, 60], [1, 1, 2, 0.5, 0.5, 1])
@@ -187,6 +217,9 @@ class TestPrefilter(unittest.TestCase):
         midis = [m for m, _ in song.notes[:14]]
         top = matcher.identify(notes_from(midis, dur=0.25))
         self.assertEqual(top[0].song.id, "fur-elise")
+        # Catalog-scale ranking subtracts the gram-overlap bonus, so the
+        # exact excerpt's score sits below its pure DP cost per interval.
+        self.assertLess(top[0].score, top[0].cost_per_interval)
 
 
 class TestSynth(unittest.TestCase):

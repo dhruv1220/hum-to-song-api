@@ -46,6 +46,13 @@ from .pitch import Note
 
 GAP_COST = 1.3  # tuned on 200-hum proxy sweep, 2026-12-12
 REPEAT_GAP_COST = 0.15  # skipping a repeated-note interval (interval == 0)
+# Octave-displacement surcharge. Raised 0.35 -> 0.7 on 2026-12-15: in
+# collapsed space an octave-displaced interval is more often an impostor
+# fitting by luck than a hummer/tracker octave jump. Pooled over the
+# Dec-14 cached queries + fresh held-out proxy cases (n=500, catalog
+# scale), together with GRAM_BETA below: top-1 30.2% -> 30.6%,
+# top-5 42.6% -> 44.2% (results/ranking-2026-12-15.md).
+OCTAVE_COST = 0.7
 
 
 @dataclass
@@ -54,9 +61,10 @@ class Match:
     cost: float  # total alignment cost
     cost_per_interval: float
     confidence: float  # 0..1, monotone in score
-    # Ranking score: cost_per_interval plus a reference-length penalty
-    # (see Matcher.LENGTH_PENALTY). Equals cost_per_interval when the
-    # penalty is disabled.
+    # Ranking score: cost_per_interval, plus a reference-length penalty
+    # (Matcher.LENGTH_PENALTY, currently 0), minus a gram-overlap bonus
+    # at catalog scale (Matcher.GRAM_BETA). Equals cost_per_interval on
+    # small DBs.
     score: float = 0.0
 
 
@@ -95,7 +103,7 @@ def _sub_cost(q_int: int, r_int: int, q_rhy: float, r_rhy: float) -> float:
     else:
         pitch_cost = 1.4 + 0.1 * min(ad, 6)
     if d != d_oct:
-        pitch_cost += 0.35  # octave displacement is forgiven, not free
+        pitch_cost += OCTAVE_COST  # octave displacement is forgiven, not free
     if q_int != 0 and r_int != 0 and (q_int > 0) != (r_int > 0) and ad > 2:
         pitch_cost += 0.5  # contour flip
     rhythm_cost = 0.2 * min(abs(q_rhy - r_rhy), 1.5)
@@ -160,7 +168,7 @@ def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> flo
             [0.0, 0.3, 0.9],
             default=1.4 + 0.1 * np.minimum(ad, 6),
         )
-        pitch = pitch + np.where(d != d_oct, 0.35, 0.0)
+        pitch = pitch + np.where(d != d_oct, OCTAVE_COST, 0.0)
         if qi != 0:
             flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
             pitch = pitch + np.where(flip, 0.5, 0.0)
@@ -174,6 +182,69 @@ def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> flo
         #   = prefix_skip[j] + min_{k<=j} (base[k] - prefix_skip[k])
         prev = prefix_skip + np.minimum.accumulate(base - prefix_skip)
     return float(prev.min())
+
+
+def _align_costs_batched(q_int: list[int], q_rhy: list[float],
+                         refs: list[_RefArrays]) -> list[float]:
+    """_align_cost_np for many references at once, length-bucketed.
+
+    References are sorted by length and processed in chunks of 256,
+    zero-padded to the chunk's max length (padding is free to skip and
+    cannot be substituted into). Same DP, one numpy pass per query
+    interval per chunk instead of per reference: ~0.15s vs ~0.7s per
+    query over a 1,000-song pool at catalog scale (2026-12-15). The
+    test suite pins it to align_cost() on randomized inputs, including
+    empty references.
+    """
+    m = len(q_int)
+    if m == 0:
+        return [float("inf")] * len(refs)
+    order = sorted(range(len(refs)), key=lambda i: len(refs[i].r_int))
+    out = [0.0] * len(refs)
+    for c0 in range(0, len(order), 256):
+        chunk = order[c0:c0 + 256]
+        width = max(1, max(len(refs[i].r_int) for i in chunk))
+        r_int = np.zeros((len(chunk), width), dtype=np.int64)
+        r_rhy = np.zeros((len(chunk), width))
+        prefix_skip = np.zeros((len(chunk), width + 1))
+        lens = np.zeros(len(chunk), dtype=np.int64)
+        for row, idx in enumerate(chunk):
+            ref = refs[idx]
+            n = len(ref.r_int)
+            lens[row] = n
+            r_int[row, :n] = ref.r_int
+            r_rhy[row, :n] = ref.r_rhy
+            prefix_skip[row, :n + 1] = ref.prefix_skip
+            prefix_skip[row, n + 1:] = ref.prefix_skip[n]  # padding: free skip
+        pad = np.arange(width)[None, :] >= lens[:, None]
+        prev = np.zeros((len(chunk), width + 1))
+        for i in range(m):
+            qi, qr = q_int[i], q_rhy[i]
+            d = qi - r_int
+            d_oct = d - 12 * np.round(d / 12).astype(np.int64)
+            ad = np.abs(d_oct)
+            pitch = np.select(
+                [ad == 0, ad == 1, ad == 2],
+                [0.0, 0.3, 0.9],
+                default=1.4 + 0.1 * np.minimum(ad, 6),
+            )
+            pitch = pitch + np.where(d != d_oct, OCTAVE_COST, 0.0)
+            if qi != 0:
+                flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
+                pitch = pitch + np.where(flip, 0.5, 0.0)
+            sub = pitch + 0.2 * np.minimum(np.abs(qr - r_rhy), 1.5)
+            sub[pad] = np.inf  # cannot align a query interval into padding
+            drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
+            base = np.empty((len(chunk), width + 1))
+            base[:, 0] = GAP_COST * (i + 1)
+            base[:, 1:] = np.minimum(prev[:, :-1] + sub, prev[:, 1:] + drop_cost)
+            prev = prefix_skip + np.minimum.accumulate(base - prefix_skip, axis=1)
+        costs = prev.min(axis=1)
+        for row, idx in enumerate(chunk):
+            # Empty reference: align_cost charges GAP_COST per interval;
+            # the padded DP would let repeat drops in cheaper.
+            out[idx] = GAP_COST * m if lens[row] == 0 else float(costs[row])
+    return out
 
 
 class Matcher:
@@ -204,6 +275,13 @@ class Matcher:
     took pool recall to 72%/71% and combined top-1/top-5 to
     28.4%/39.2% on the same cached queries; DP ranking is now the
     bottleneck (true song in pool but outside top-5), not recall.
+
+    2026-12-15: ranking adds the gram-overlap bonus (GRAM_BETA) and
+    OCTAVE_COST rises to 0.7; validated on the Dec-14 queries plus
+    fresh held-out proxy cases (pooled n=500: top-1 30.2% -> 30.6%,
+    top-5 42.6% -> 44.2%). Pool DP is batched (_align_costs_batched),
+    ~0.15s/query. Pool recall (~71%) is again the ceiling: the true
+    song is outside the top-1000 gram pool in ~29% of proxy queries.
     """
 
     PREFILTER_MIN_DB = 500
@@ -217,6 +295,15 @@ class Matcher:
     # combined top-1 (28.4% vs 27.2%) at similar top-5, so it is off.
     # Kept as a knob for re-tuning as the catalog grows.
     LENGTH_PENALTY = 0.0
+    # Ranking also subtracts GRAM_BETA * log1p(prefilter gram score):
+    # the DP cost alone lets long references fit a short hum somewhere
+    # by luck, while exact-gram overlap is independent evidence the
+    # passage is really there. 2026-12-15, pooled Dec-14 cached +
+    # fresh held-out proxy queries (n=500): beta 0.05 (with
+    # OCTAVE_COST 0.7) top-1 30.2% -> 30.6%, top-5 42.6% -> 44.2%;
+    # beta 0.1+ over-weights grams and loses top-1. Catalog scale only
+    # (small DBs have no gram index and rank on pure DP cost).
+    GRAM_BETA = 0.05
 
     def __init__(self, songs: list[Song]):
         self.songs = songs
@@ -261,7 +348,8 @@ class Matcher:
             grams.add(("b",) + tuple(bucketed[i : i + 3]))
         return grams
 
-    def _candidates(self, q_int: list[int]) -> list[int]:
+    def _gram_scores(self, q_int: list[int]) -> dict[int, float]:
+        """Length-normalized IDF gram-overlap score per song (index only)."""
         n_songs = len(self.songs)
         scores: dict[int, float] = {}
         for gram in self._ngrams(q_int):
@@ -275,11 +363,11 @@ class Matcher:
                 weight *= 0.5  # contour grams are a tolerant fallback
             for idx in postings:
                 scores[idx] = scores.get(idx, 0.0) + weight
-        ranked = sorted(
-            scores,
-            key=lambda i: scores[i] / self._length_norm[i],
-            reverse=True,
-        )
+        return {i: s / self._length_norm[i] for i, s in scores.items()}
+
+    def _candidates(self, q_int: list[int]) -> list[int]:
+        scores = self._gram_scores(q_int)
+        ranked = sorted(scores, key=lambda i: scores[i], reverse=True)
         return ranked[: self.PREFILTER_CANDIDATES]
 
     def identify(self, notes: list[Note], top_k: int = 5) -> list[Match]:
@@ -289,21 +377,27 @@ class Matcher:
         if len(q_midis) < 3:
             return []
         q_int, q_rhy = _features(q_midis, q_durs)
+        gram_scores: dict[int, float] = {}
         if self._index:
-            cand = self._candidates(q_int)
-            pool = cand or list(range(len(self.songs)))
+            gram_scores = self._gram_scores(q_int)
+            ranked = sorted(gram_scores, key=lambda i: gram_scores[i],
+                            reverse=True)
+            pool = ranked[: self.PREFILTER_CANDIDATES] or list(range(len(self.songs)))
         else:
             pool = list(range(len(self.songs)))
+        costs = _align_costs_batched(
+            q_int, q_rhy, [self._ref_np[idx] for idx in pool])
         scored = []
-        for idx in pool:
-            cost = _align_cost_np(q_int, q_rhy, self._ref_np[idx])
+        for idx, cost in zip(pool, costs):
             cpi = cost / len(q_int)
             # Length penalty only at catalog scale, where reference
             # lengths vary by orders of magnitude; on a small curated DB
             # it is noise. Currently 0.0 even at catalog scale (see
-            # LENGTH_PENALTY).
+            # LENGTH_PENALTY). Gram bonus likewise catalog-only.
             alpha = self.LENGTH_PENALTY if self._index else 0.0
             score = cpi + alpha * float(self._log_len_rel[idx])
+            if gram_scores:
+                score -= self.GRAM_BETA * math.log1p(gram_scores.get(idx, 0.0))
             scored.append(
                 Match(song=self.songs[idx], cost=cost, cost_per_interval=cpi,
                       confidence=1.0 / (1.0 + max(score, 0.0)), score=score)
