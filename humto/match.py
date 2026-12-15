@@ -280,12 +280,19 @@ class Matcher:
     OCTAVE_COST rises to 0.7; validated on the Dec-14 queries plus
     fresh held-out proxy cases (pooled n=500: top-1 30.2% -> 30.6%,
     top-5 42.6% -> 44.2%). Pool DP is batched (_align_costs_batched),
-    ~0.15s/query. Pool recall (~71%) is again the ceiling: the true
-    song is outside the top-1000 gram pool in ~29% of proxy queries.
+    which also funded raising the pool 1000 -> 4000 the same day
+    (pooled top-1 31.4%, top-5 45.8%, ~0.69s/query).
     """
 
     PREFILTER_MIN_DB = 500
-    PREFILTER_CANDIDATES = 1000
+    # 1000 -> 4000 on 2026-12-15 once the batched DP made it cheap:
+    # pooled Dec-14 + fresh proxy queries (n=500) top-1 30.6% -> 31.4%,
+    # top-5 44.2% -> 45.8%, pool recall ~71% -> ~89%, at ~0.69s/query
+    # vs ~0.23s (results/ranking-2026-12-15.md). Recall gains convert
+    # weakly because the extra candidates are mostly impostors the DP
+    # ranks above the true song — ranking, not recall, is the ceiling
+    # again at pool 4000.
+    PREFILTER_CANDIDATES = 4000
     # Local alignment over a several-hundred-note reference gives long
     # songs more chances to fit a short hum by luck, so ranking can add
     # LENGTH_PENALTY * log(ref_len / median_ref_len) to the cost per
