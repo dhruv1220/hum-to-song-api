@@ -262,6 +262,41 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(songs[0].notes[2], (67, 2.0))
 
 
+class TestIngestDedupe(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+        import ingest
+        self.ingest = ingest
+
+    def _row(self, title, midis):
+        return {"id": title, "title": title, "artist": "A",
+                "segment": "catalog",
+                "notes": [[m, 1.0] for m in midis]}
+
+    def test_exact_duplicates_collapse_to_clean_title(self):
+        melody = [60, 62, 64, 65, 67, 65, 64, 62]
+        rows = [self._row("Song.2", melody),
+                self._row("Song", melody),
+                self._row("Song.1", [m + 5 for m in melody]),  # transposed
+                self._row("Other", [60, 64, 67, 64, 60, 64, 67, 64])]
+        kept, dropped = self.ingest.dedupe_melodies(rows)
+        self.assertEqual(dropped, 2)
+        self.assertEqual([r["title"] for r in kept], ["Song", "Other"])
+
+    def test_repeated_notes_do_not_hide_duplicates(self):
+        rows = [self._row("A", [60, 60, 62, 64, 65, 67, 65, 64]),
+                self._row("B", [60, 62, 62, 64, 65, 67, 65, 64])]
+        kept, dropped = self.ingest.dedupe_melodies(rows)
+        self.assertEqual((len(kept), dropped), (1, 1))
+
+    def test_plausible_rejects_degenerate(self):
+        self.assertFalse(self.ingest.plausible([(60, 1.0)] * 20))
+        self.assertFalse(self.ingest.plausible(
+            [(60 + (i % 2), 1.0) for i in range(20)]))
+        self.assertTrue(self.ingest.plausible(
+            [(60 + (i % 8), 1.0) for i in range(24)]))
+
+
 class TestSeedDb(unittest.TestCase):
     def test_db_shape(self):
         self.assertGreaterEqual(len(SEED_SONGS), 40)

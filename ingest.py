@@ -4,8 +4,20 @@
 Expects the Lakh "clean_midi" layout (Artist/Title.mid) but works on any
 tree of .mid files. For each file: parse, extract the lead melody
 (humto.midi.extract_melody), filter to plausible sung melodies, dedupe by
-(artist, title). Output: data/catalog.jsonl, one song per line:
+(artist, title) and by exact collapsed-interval melody. Output:
+data/catalog.jsonl, one song per line:
 {id, title, artist, segment, notes: [[midi, beats], ...]}.
+
+Melody dedupe matters: Lakh clean_midi carries the same song as many
+files ("Eternal Flame.1.mid" ... "Eternal Flame.8.mid", plus variant
+titles/artists), and an audit on 2026-12-16 found 661 exact-duplicate
+groups covering 1,607 of 4,824 catalog songs (33%). Copies waste
+candidate-pool and top-5 slots and make measured top-1 understate
+real accuracy (returning copy .2 for truth .5 is the right song).
+One representative per identical melody is kept, preferring a title
+without a trailing ".N" copy suffix. Genuinely different songs with an
+identical melody (covers) collapse to one entry, which is the right
+behavior for hum identification.
 
 Data attribution: Lakh MIDI Dataset (CC-BY 4.0), Colin Raffel,
 https://colinraffel.com/projects/lmd/ — the catalog file itself is a
@@ -28,10 +40,31 @@ from humto.midi import extract_melody, read_midi
 
 MIN_NOTES = 12
 MAX_NOTES = 600
+# After run-length collapsing repeated notes (the matcher's space), a
+# reference needs enough distinct melodic content to be identifiable;
+# below this it is an impostor magnet, not a song. The 2026-12-16 audit
+# found 32 catalog entries collapsing to a single note.
+MIN_COLLAPSED_NOTES = 8
+MIN_DISTINCT_PITCHES = 4
 
 
 def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:80]
+
+
+def collapsed_pitches(melody: list[tuple[int, float]]) -> list[int]:
+    """Pitches with consecutive repeats merged (the matcher's space)."""
+    out: list[int] = []
+    for p, _ in melody:
+        if not out or out[-1] != p:
+            out.append(p)
+    return out
+
+
+def melody_key(melody: list[tuple[int, float]]) -> tuple[int, ...]:
+    """Exact-duplicate key: collapsed interval sequence (key-invariant)."""
+    pitches = collapsed_pitches(melody)
+    return tuple(pitches[i + 1] - pitches[i] for i in range(len(pitches) - 1))
 
 
 def plausible(melody: list[tuple[int, float]]) -> bool:
@@ -39,6 +72,11 @@ def plausible(melody: list[tuple[int, float]]) -> bool:
         return False
     pitches = [p for p, _ in melody]
     if min(pitches) < 36 or max(pitches) > 96:
+        return False
+    collapsed = collapsed_pitches(melody)
+    if len(collapsed) < MIN_COLLAPSED_NOTES:
+        return False
+    if len(set(collapsed)) < MIN_DISTINCT_PITCHES:
         return False
     # A lead melody moves mostly by step/small leap; reject arpeggio/chord
     # tracks and random-note tracks by interval profile.
@@ -49,43 +87,76 @@ def plausible(melody: list[tuple[int, float]]) -> bool:
     return stepwise >= 0.65
 
 
+def _representative_rank(row: dict) -> tuple:
+    """Prefer a clean title (no trailing '.N' copy suffix), then shortest."""
+    title = row["title"]
+    suffixed = bool(re.search(r"\.\d+$", title))
+    return (suffixed, len(title), title.lower())
+
+
+def dedupe_melodies(rows: list[dict]) -> tuple[list[dict], int]:
+    """Drop exact collapsed-interval duplicates, keeping one representative.
+
+    Rows are catalog dicts with a "notes" list of [midi, beats]. Returns
+    (kept rows in first-seen group order, number dropped).
+    """
+    best: dict[tuple[int, ...], dict] = {}
+    order: list[tuple[int, ...]] = []
+    dropped = 0
+    for row in rows:
+        key = melody_key([(int(p), float(d)) for p, d in row["notes"]])
+        if key not in best:
+            best[key] = row
+            order.append(key)
+        else:
+            dropped += 1
+            if _representative_rank(row) < _representative_rank(best[key]):
+                best[key] = row
+    return [best[k] for k in order], dropped
+
+
 def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
     seen: set[tuple[str, str]] = set()
-    stats = {"files": 0, "kept": 0, "parse_errors": 0, "filtered": 0, "dupes": 0}
+    stats = {"files": 0, "kept": 0, "parse_errors": 0, "filtered": 0,
+             "dupes": 0, "melody_dupes": 0}
+    rows: list[dict] = []
     t0 = time.time()
+    for dirpath, _dirs, files in os.walk(root):
+        for name in sorted(files):
+            if not name.lower().endswith((".mid", ".midi")):
+                continue
+            stats["files"] += 1
+            if limit and stats["files"] > limit:
+                break
+            artist = os.path.basename(dirpath)
+            title = os.path.splitext(name)[0]
+            key = (artist.lower(), title.lower())
+            if key in seen:
+                stats["dupes"] += 1
+                continue
+            seen.add(key)
+            try:
+                mf = read_midi(os.path.join(dirpath, name))
+                melody = extract_melody(mf)
+            except Exception:
+                stats["parse_errors"] += 1
+                continue
+            if not plausible(melody):
+                stats["filtered"] += 1
+                continue
+            rows.append({
+                "id": f"{slug(artist)}--{slug(title)}",
+                "title": title,
+                "artist": artist,
+                "segment": "catalog",
+                "notes": [[p, round(d, 3)] for p, d in melody],
+            })
+    rows, stats["melody_dupes"] = dedupe_melodies(rows)
+    stats["kept"] = len(rows)
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w") as out:
-        for dirpath, _dirs, files in os.walk(root):
-            for name in sorted(files):
-                if not name.lower().endswith((".mid", ".midi")):
-                    continue
-                stats["files"] += 1
-                if limit and stats["files"] > limit:
-                    break
-                artist = os.path.basename(dirpath)
-                title = os.path.splitext(name)[0]
-                key = (artist.lower(), title.lower())
-                if key in seen:
-                    stats["dupes"] += 1
-                    continue
-                seen.add(key)
-                try:
-                    mf = read_midi(os.path.join(dirpath, name))
-                    melody = extract_melody(mf)
-                except Exception:
-                    stats["parse_errors"] += 1
-                    continue
-                if not plausible(melody):
-                    stats["filtered"] += 1
-                    continue
-                stats["kept"] += 1
-                out.write(json.dumps({
-                    "id": f"{slug(artist)}--{slug(title)}",
-                    "title": title,
-                    "artist": artist,
-                    "segment": "catalog",
-                    "notes": [[p, round(d, 3)] for p, d in melody],
-                }) + "\n")
+        for row in rows:
+            out.write(json.dumps(row) + "\n")
     stats["seconds"] = round(time.time() - t0, 1)
     return stats
 
