@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-15)
+## Status (2026-12-16)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -17,21 +17,25 @@ off-key shifts, 43-song seed DB): **top-1 76%, top-5 78%**. See
 accuracy.
 
 Catalog scale is the hard part. Against the ingested Lakh clean_midi
-catalog (17,256 files -> 4,824 songs; 4,867 with the seed DB), proxy
-accuracy depends heavily on what is hummed: **top-1 37%, top-5 47%**
-for hook excerpts (the most-repeated passage, n=100) vs **21% / 36%**
-for uniform random windows (n=150, 2026-12-14), which are shorter and
-far less distinctive than anything a person hums. Recent changes:
-run-length collapsing repeated notes on both sides (2026-12-14;
-segmentation merges re-articulated repeats while catalog melodies are
-~40% repeats) took pre-filter pool recall from ~59% to ~72%
-(`results/collapsed-repeats-2026-12-14.md`), and a gram-overlap
-ranking bonus + higher octave-displacement cost (2026-12-15) took
-pooled top-5 from 42.6% to 44.2% over 500 proxy queries including a
-fresh held-out set, and raising the candidate pool to 4,000 (funded
-by a batched DP) took it to 45.8% (`results/ranking-2026-12-15.md`).
-Ranking quality against impostors is the ceiling, ahead of the
-human-hum gate.
+catalog, proxy accuracy depends heavily on what is hummed: hook
+excerpts (the most-repeated passage) score far above uniform random
+windows, which are shorter and far less distinctive than anything a
+person hums. Recent changes: run-length collapsing repeated notes on
+both sides (2026-12-14) took pre-filter pool recall from ~59% to ~72%
+(`results/collapsed-repeats-2026-12-14.md`); a gram-overlap ranking
+bonus + higher octave-displacement cost + pool 4,000 (2026-12-15)
+took pooled top-1/top-5 to 31.4%/45.8% over 500 proxy queries
+including a fresh held-out set (`results/ranking-2026-12-15.md`); and
+a catalog audit (2026-12-16) found **one-third of the catalog was
+exact duplicates** (661 groups, 1,607 of 4,824 songs — the same song
+as many MIDI files), so ingest now dedupes by exact collapsed-interval
+melody and rejects degenerate references: catalog 4,824 -> 3,714
+songs, and the same 500 queries score **top-1 38.8%, top-5 46.2%**
+(mostly measurement honesty — a copy of the true song ranking first
+now counts). Passage/window indexing was measured the same day:
+top-1 +0.6, top-5 −0.2, 2.4× faster at pool 8k — not shipped yet,
+union pool is next (`results/windows-2026-12-16.md`). Ranking quality
+against impostors is the ceiling, ahead of the human-hum gate.
 
 ## How it works
 
@@ -51,7 +55,7 @@ human-hum gate.
    pre-filter (exact + bucketed-contour grams, IDF weighted,
    length-normalized so long catalog melodies don't crowd out the true
    song) picks 4,000 candidates for the DP, and ranking subtracts a
-   small gram-overlap bonus: ~0.7s/query at a 4.9k-song DB.
+   small gram-overlap bonus: ~0.4s/query at a 3.8k-song DB.
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
@@ -87,9 +91,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
-- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 4,824 songs)
+- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 3,714 songs after melody dedupe)
 - [ ] Catalog-scale accuracy: ranking vs impostors, passage-level
-      indexing (hook-excerpt proxy top-1 37% at 4.9k songs)
+      indexing (pooled proxy top-1 38.8% at 3.8k songs)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
