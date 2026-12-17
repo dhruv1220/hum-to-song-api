@@ -115,10 +115,74 @@ def dedupe_melodies(rows: list[dict]) -> tuple[list[dict], int]:
     return [best[k] for k in order], dropped
 
 
+def _interval_trigrams(melody: list[tuple[int, float]]) -> set[tuple[int, ...]]:
+    key = melody_key(melody)
+    return {key[i:i + 3] for i in range(len(key) - 2)}
+
+
+# Same (artist, normalized title) copies whose melodies are near-identical
+# (interval-trigram Jaccard vs the representative at least this) are the
+# same song extracted slightly differently; merge them. The gate matters:
+# most same-title copies are DIFFERENT arrangements/tracks (2026-12-17
+# audit: 339 title groups, 761 songs, median within-group Jaccard 0.07),
+# and merging those wholesale cost 2.6 points of proxy top-1, while the
+# similarity-gated merge (3,714 -> 3,666 songs) gained top-1
+# 38.8% -> 39.2%, top-5 46.2% -> 46.4% on identical 500 proxy queries.
+NEAR_DUP_JACCARD = 0.5
+
+
+def merge_near_duplicates(rows: list[dict]) -> tuple[list[dict], int]:
+    """Merge same-title near-duplicate copies (see NEAR_DUP_JACCARD).
+
+    Representative: clean title (no ".N" suffix), then longest melody.
+    A group merges only if every copy is similar to the representative;
+    otherwise all copies stay (different arrangements are different
+    references). Returns (kept rows, number dropped).
+    """
+    groups: dict[tuple[str, str], list[dict]] = {}
+    order: list[tuple[str, str]] = []
+    for row in rows:
+        title = re.sub(r"\s+", " ",
+                       re.sub(r"\.\d+$", "", row["title"].strip()).lower())
+        key = (row["artist"].lower(), title)
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(row)
+    kept: list[dict] = []
+    dropped = 0
+    for key in order:
+        group = groups[key]
+        if len(group) == 1:
+            kept.append(group[0])
+            continue
+        rep = max(group, key=lambda r: (
+            not re.search(r"\.\d+$", r["title"].strip()), len(r["notes"])))
+        rep_tri = _interval_trigrams(
+            [(int(p), float(d)) for p, d in rep["notes"]])
+        mergeable = True
+        for row in group:
+            if row is rep:
+                continue
+            tri = _interval_trigrams(
+                [(int(p), float(d)) for p, d in row["notes"]])
+            union = tri | rep_tri
+            jaccard = len(tri & rep_tri) / len(union) if union else 0.0
+            if jaccard < NEAR_DUP_JACCARD:
+                mergeable = False
+                break
+        if mergeable:
+            kept.append(rep)
+            dropped += len(group) - 1
+        else:
+            kept.extend(group)
+    return kept, dropped
+
+
 def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
     seen: set[tuple[str, str]] = set()
     stats = {"files": 0, "kept": 0, "parse_errors": 0, "filtered": 0,
-             "dupes": 0, "melody_dupes": 0}
+             "dupes": 0, "melody_dupes": 0, "near_dupes": 0}
     rows: list[dict] = []
     t0 = time.time()
     for dirpath, _dirs, files in os.walk(root):
@@ -152,6 +216,7 @@ def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
                 "notes": [[p, round(d, 3)] for p, d in melody],
             })
     rows, stats["melody_dupes"] = dedupe_melodies(rows)
+    rows, stats["near_dupes"] = merge_near_duplicates(rows)
     stats["kept"] = len(rows)
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w") as out:

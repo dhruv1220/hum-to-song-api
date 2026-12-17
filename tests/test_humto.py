@@ -221,6 +221,32 @@ class TestPrefilter(unittest.TestCase):
         # exact excerpt's score sits below its pure DP cost per interval.
         self.assertLess(top[0].score, top[0].cost_per_interval)
 
+    def test_exhaustive_when_pool_cap_does_not_bind(self):
+        # DB above the pre-filter floor but below the pool cap: a song
+        # sharing no gram with the query must still be reachable by DP.
+        import random
+        from humto.melodies import Song
+        rng = random.Random(11)
+        distractors = []
+        for i in range(600):
+            pitch = rng.randint(57, 72)
+            notes = []
+            for _ in range(24):
+                notes.append((pitch, 1.0))
+                pitch = max(48, min(84, pitch + rng.choice([2, -2, 3, -3])))
+            distractors.append(Song(id=f"d{i}", title=f"D{i}",
+                                    segment="folk", notes=tuple(notes)))
+        target = Song(id="target", title="Target", segment="folk",
+                      notes=tuple((m, 1.0) for m in
+                                  [60, 71, 59, 72, 58, 73, 57, 74, 56, 75]))
+        matcher = Matcher(distractors + [target])
+        self.assertTrue(matcher._index)
+        self.assertLessEqual(len(matcher.songs),
+                             Matcher.PREFILTER_CANDIDATES)
+        top = matcher.identify(notes_from(
+            [60, 71, 59, 72, 58, 73, 57, 74, 56, 75], dur=0.25))
+        self.assertEqual(top[0].song.id, "target")
+
 
 class TestSynth(unittest.TestCase):
     def test_deterministic_with_seed(self):
@@ -288,6 +314,21 @@ class TestIngestDedupe(unittest.TestCase):
                 self._row("B", [60, 62, 62, 64, 65, 67, 65, 64])]
         kept, dropped = self.ingest.dedupe_melodies(rows)
         self.assertEqual((len(kept), dropped), (1, 1))
+
+    def test_near_duplicates_merge_only_when_melodies_similar(self):
+        base = [60, 62, 64, 65, 67, 69, 67, 65, 64, 62, 64, 65,
+                67, 65, 64, 62, 60, 62, 64, 65]
+        near = base[:-1] + [63]  # same song, one note extracted differently
+        other_arrangement = [60, 67, 64, 67, 60, 67, 64, 67,
+                             62, 69, 65, 69, 62, 69, 65, 69]
+        rows = [self._row("Song.1", near), self._row("Song", base)]
+        kept, dropped = self.ingest.merge_near_duplicates(rows)
+        self.assertEqual((len(kept), dropped), (1, 1))
+        self.assertEqual(kept[0]["title"], "Song")
+        rows = [self._row("Song", base),
+                self._row("Song.1", other_arrangement)]
+        kept, dropped = self.ingest.merge_near_duplicates(rows)
+        self.assertEqual((len(kept), dropped), (2, 0))
 
     def test_plausible_rejects_degenerate(self):
         self.assertFalse(self.ingest.plausible([(60, 1.0)] * 20))

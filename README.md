@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-16)
+## Status (2026-12-17)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -34,8 +34,17 @@ songs, and the same 500 queries score **top-1 38.8%, top-5 46.2%**
 (mostly measurement honesty — a copy of the true song ranking first
 now counts). Passage/window indexing was measured the same day:
 top-1 +0.6, top-5 −0.2, 2.4× faster at pool 8k — not shipped yet,
-union pool is next (`results/windows-2026-12-16.md`). Ranking quality
-against impostors is the ceiling, ahead of the human-hum gate.
+union pool adds nothing (`results/windows-2026-12-16.md`). Tolerant
+grams (2026-12-17) raise pool recall 86.8% -> 89.8% but not accuracy
+— zero-gram true songs rank outside top-5 once admitted; contour
+bigrams and exhaustive DP under the pool cap shipped on correctness
+grounds. Same-title near-duplicates merge only when melodies are
+similar (most same-title copies are different arrangements; merging
+those wholesale hurts), and the octave-displacement cost rose to 1.2:
+catalog 3,714 -> 3,666 songs, identical 500 queries now score
+**top-1 39.8%, top-5 47.6%** (`results/tolerant-grams-2026-12-17.md`).
+Ranking quality against impostors is the ceiling, ahead of the
+human-hum gate.
 
 ## How it works
 
@@ -91,9 +100,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
-- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 3,714 songs after melody dedupe)
+- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 3,666 songs after melody + near-duplicate dedupe)
 - [ ] Catalog-scale accuracy: ranking vs impostors, passage-level
-      indexing (pooled proxy top-1 38.8% at 3.8k songs)
+      indexing (pooled proxy top-1 39.8% at 3.7k songs)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
