@@ -52,7 +52,12 @@ REPEAT_GAP_COST = 0.15  # skipping a repeated-note interval (interval == 0)
 # Dec-14 cached queries + fresh held-out proxy cases (n=500, catalog
 # scale), together with GRAM_BETA below: top-1 30.2% -> 30.6%,
 # top-5 42.6% -> 44.2% (results/ranking-2026-12-15.md).
-OCTAVE_COST = 0.7
+# Raised again 0.7 -> 1.2 on 2026-12-17: sweep on the same 500 queries
+# (top-50+true candidate sets, deduped catalog) is monotone
+# 0.0/0.35/0.7/1.2 -> top-5 43.6/45.4/46.2/47.0%, plateauing at 1.5;
+# 1.2 is the conservative point on the plateau
+# (results/tolerant-grams-2026-12-17.md).
+OCTAVE_COST = 1.2
 
 
 @dataclass
@@ -353,6 +358,12 @@ class Matcher:
         bucketed = [cls._bucket(v) for v in intervals]
         for i in range(len(bucketed) - 2):
             grams.add(("b",) + tuple(bucketed[i : i + 3]))
+        # Contour bigrams (2026-12-17): the tolerant fallback with the
+        # best measured trade -- pool recall 86.8% -> 89.6% and
+        # top-5 +0.4 on the identical 500 proxy queries, where
+        # skip/merge/fold/+-1 grams raised recall but not accuracy.
+        for i in range(len(bucketed) - 1):
+            grams.add(("c2", bucketed[i], bucketed[i + 1]))
         return grams
 
     def _gram_scores(self, q_int: list[int]) -> dict[int, float]:
@@ -368,6 +379,8 @@ class Matcher:
                 weight *= 2.0  # exact trigrams are far more discriminative
             elif gram[0] == "b":
                 weight *= 0.5  # contour grams are a tolerant fallback
+            elif gram[0] == "c2":
+                weight *= 0.35  # contour bigrams: weaker still
             for idx in postings:
                 scores[idx] = scores.get(idx, 0.0) + weight
         return {i: s / self._length_norm[i] for i, s in scores.items()}
@@ -387,9 +400,19 @@ class Matcher:
         gram_scores: dict[int, float] = {}
         if self._index:
             gram_scores = self._gram_scores(q_int)
-            ranked = sorted(gram_scores, key=lambda i: gram_scores[i],
-                            reverse=True)
-            pool = ranked[: self.PREFILTER_CANDIDATES] or list(range(len(self.songs)))
+            if len(self.songs) <= self.PREFILTER_CANDIDATES:
+                # The pool cap does not bind, so the pre-filter would
+                # only exclude zero-gram songs (~13% of proxy queries'
+                # true song shares no indexed gram, 2026-12-16) for no
+                # latency saving worth having: run the DP exhaustively
+                # and let gram overlap act purely as a ranking bonus.
+                # Measured identical top-1/top-5, recall 86.8% -> 90.2%
+                # (rest is unmapped/short queries), ~0.48s vs 0.41s/q.
+                pool = list(range(len(self.songs)))
+            else:
+                ranked = sorted(gram_scores, key=lambda i: gram_scores[i],
+                                reverse=True)
+                pool = ranked[: self.PREFILTER_CANDIDATES]
         else:
             pool = list(range(len(self.songs)))
         costs = _align_costs_batched(
