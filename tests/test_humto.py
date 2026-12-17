@@ -338,6 +338,21 @@ class TestIngestDedupe(unittest.TestCase):
             [(60 + (i % 8), 1.0) for i in range(24)]))
 
 
+class TestHumanGateHarness(unittest.TestCase):
+    def test_title_matches_loose(self):
+        from benchmark_human import title_matches
+        self.assertTrue(title_matches("Tum Hi Ho (Aashiqui 2)", "Tum Hi Ho"))
+        self.assertTrue(title_matches("Love Me Do — The Beatles", "Love Me Do"))
+        self.assertFalse(title_matches("Love Me Do — The Beatles", "Yesterday"))
+        self.assertFalse(title_matches("anything", ""))
+
+    def test_acr_signature_deterministic(self):
+        from benchmark_human import acr_signature
+        sig = acr_signature("key", "secret", 1700000000)
+        self.assertEqual(sig, acr_signature("key", "secret", 1700000000))
+        self.assertNotEqual(sig, acr_signature("key", "secret", 1700000001))
+
+
 class TestSeedDb(unittest.TestCase):
     def test_db_shape(self):
         self.assertGreaterEqual(len(SEED_SONGS), 40)
