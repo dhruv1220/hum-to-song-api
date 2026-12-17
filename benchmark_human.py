@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Human-hum gate benchmark: prototype vs ACRCloud (the kill rule).
+
+Reads a directory of hum recordings plus a ground-truth CSV:
+
+    file,title,artist,segment,quality
+    01-tum-hi-ho.wav,Tum Hi Ho,Arijit Singh,bollywood,good
+    ...
+
+Runs the prototype matcher (seed DB + ingested catalog when present)
+on every hum. If ACRCLOUD_HOST / ACRCLOUD_ACCESS_KEY /
+ACRCLOUD_ACCESS_SECRET are set in the environment (from Dhruv's own
+trial signup -- never create an account in his name), also runs each
+hum through ACRCloud's identify API and reports the head-to-head.
+Without those variables it reports prototype-only and says so; a
+prototype-only run does NOT satisfy the kill-rule gate.
+
+Kill rule (product-brief-2026-12-11.md): prototype top-1 must beat
+ACRCloud top-1 on the human set, or stop before the hosted API.
+
+Usage:
+    python3 benchmark_human.py hums/ hums/ground_truth.csv [--out results/human-gate.json]
+WAV only; convert phone recordings first:
+    ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import csv
+import hashlib
+import hmac
+import json
+import os
+import re
+import time
+import urllib.request
+import uuid
+
+from humto.catalog import load_catalog
+from humto.match import Matcher
+from humto.melodies import SEED_SONGS
+from humto.pitch import extract_notes_from_wav
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", " ", text.lower()).strip()
+
+
+def title_matches(candidate_title: str, truth_title: str) -> bool:
+    """Loose title equality: normalized containment either way.
+
+    Candidate titles come as "Title — Artist" (catalog) or
+    "Title (Film)" (seed); ground truth is the plain song title.
+    """
+    cand, truth = _norm(candidate_title), _norm(truth_title)
+    if not truth:
+        return False
+    return truth in cand or cand in truth
+
+
+def acr_signature(access_key: str, access_secret: str, timestamp: int,
+                  data_type: str = "audio") -> str:
+    """ACRCloud identify API signature (HMAC-SHA1, base64).
+
+    Per ACRCloud's documented identify flow; unverified against a
+    live trial until Dhruv's signup exists.
+    """
+    string_to_sign = "\n".join([
+        "POST", "/v1/identify", access_key, data_type, "1", str(timestamp),
+    ])
+    digest = hmac.new(access_secret.encode(), string_to_sign.encode(),
+                      hashlib.sha1).digest()
+    return base64.b64encode(digest).decode()
+
+
+def acr_identify(wav_path: str, host: str, access_key: str,
+                 access_secret: str) -> list[dict]:
+    """One ACRCloud identify call; returns ranked {title, artist} list."""
+    with open(wav_path, "rb") as f:
+        sample = f.read()
+    timestamp = int(time.time())
+    fields = {
+        "access_key": access_key,
+        "data_type": "audio",
+        "signature_version": "1",
+        "signature": acr_signature(access_key, access_secret, timestamp),
+        "timestamp": str(timestamp),
+        "sample_bytes": str(len(sample)),
+    }
+    boundary = uuid.uuid4().hex
+    body = b""
+    for name, value in fields.items():
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; "
+                 f'name="{name}"\r\n\r\n{value}\r\n').encode()
+    body += (f"--{boundary}\r\nContent-Disposition: form-data; "
+             f'name="sample"; filename="hum.wav"\r\n'
+             "Content-Type: application/octet-stream\r\n\r\n").encode()
+    body += sample + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        f"https://{host}/v1/identify", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        payload = json.loads(resp.read())
+    music = (payload.get("metadata") or {}).get("music") or []
+    humming = (payload.get("metadata") or {}).get("humming") or []
+    out = []
+    for item in humming + music:
+        artists = ", ".join(a.get("name", "") for a in item.get("artists", []))
+        out.append({"title": item.get("title", ""), "artist": artists,
+                    "score": item.get("score")})
+    return out
+
+
+def score(rows: list[dict], key: str) -> dict:
+    n = len(rows)
+    return {
+        "n": n,
+        "top1": round(sum(r[key]["top1_hit"] for r in rows) / n, 3) if n else None,
+        "top5": round(sum(r[key]["top5_hit"] for r in rows) / n, 3) if n else None,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("hum_dir")
+    ap.add_argument("ground_truth_csv")
+    ap.add_argument("--catalog", default="data/catalog.jsonl")
+    ap.add_argument("--out", default="results/human-gate.json")
+    args = ap.parse_args()
+
+    with open(args.ground_truth_csv, newline="") as f:
+        truth = list(csv.DictReader(f))
+    songs = list(SEED_SONGS)
+    if os.path.exists(args.catalog):
+        songs += load_catalog(args.catalog)
+    matcher = Matcher(songs)
+    acr = {k: os.environ.get(f"ACRCLOUD_{k}")
+           for k in ("HOST", "ACCESS_KEY", "ACCESS_SECRET")}
+    run_acr = all(acr.values())
+    print(f"{len(truth)} hums, DB {len(songs)} songs, "
+          f"ACRCloud {'ON' if run_acr else 'OFF (prototype-only, not the gate)'}")
+
+    rows = []
+    for t in truth:
+        path = os.path.join(args.hum_dir, t["file"])
+        notes = extract_notes_from_wav(path)
+        top = matcher.identify(notes, top_k=5)
+        proto_titles = [m.song.title for m in top]
+        row = {
+            "file": t["file"], "title": t["title"],
+            "artist": t.get("artist", ""), "segment": t.get("segment", ""),
+            "quality": t.get("quality", ""), "extracted_notes": len(notes),
+            "prototype": {
+                "top5": proto_titles,
+                "top1_hit": bool(proto_titles
+                                 and title_matches(proto_titles[0], t["title"])),
+                "top5_hit": any(title_matches(x, t["title"])
+                                for x in proto_titles),
+            },
+        }
+        if run_acr:
+            t0 = time.time()
+            cands = acr_identify(path, acr["HOST"], acr["ACCESS_KEY"],
+                                 acr["ACCESS_SECRET"])
+            titles = [c["title"] for c in cands[:5]]
+            row["acrcloud"] = {
+                "top5": titles, "latency_s": round(time.time() - t0, 2),
+                "top1_hit": bool(titles and title_matches(titles[0], t["title"])),
+                "top5_hit": any(title_matches(x, t["title"]) for x in titles),
+            }
+        rows.append(row)
+        print(f"{t['file']}: proto top1={row['prototype']['top1_hit']} "
+              f"top5={row['prototype']['top5_hit']}"
+              + (f" acr top1={row['acrcloud']['top1_hit']}" if run_acr else ""))
+
+    summary = {"kind": "human-hum gate" if run_acr else
+               "human hums, prototype-only (NOT the gate: no ACRCloud run)",
+               "db_size": len(songs), "prototype": score(rows, "prototype")}
+    if run_acr:
+        summary["acrcloud"] = score(rows, "acrcloud")
+        summary["kill_rule"] = (
+            "PASS: prototype top-1 beats ACRCloud"
+            if summary["prototype"]["top1"] > summary["acrcloud"]["top1"]
+            else "FAIL: prototype top-1 does not beat ACRCloud — stop")
+    for field in ("segment", "quality"):
+        groups = {}
+        for r in rows:
+            groups.setdefault(r[field] or "?", []).append(r)
+        summary[f"by_{field}"] = {
+            g: {"prototype": score(rs, "prototype"),
+                **({"acrcloud": score(rs, "acrcloud")} if run_acr else {})}
+            for g, rs in sorted(groups.items())}
+    print(json.dumps(summary, indent=2))
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w") as f:
+        json.dump({"summary": summary, "rows": rows}, f, indent=2)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
