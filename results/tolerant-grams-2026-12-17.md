@@ -85,3 +85,15 @@ near-dup gate, exhaustive-under-cap).
 - The gate is unchanged: 50 human hums vs ACRCloud trial (both need
   Dhruv: trial signup + recordings). Proxy top-1 39% at 3.7k songs
   says nothing about beating ACRCloud on human hums.
+
+## Addendum: alignment-span features also flat (same session)
+
+Hypothesis: impostors stretch (skipped reference notes) to fit a short
+hum somewhere in a long reference, true passages align compactly.
+DP backtrack over top-20+true candidates (`exp_span.py`): the opposite
+holds — top impostors are *more* compact (mean span 9.2 vs true 9.8
+intervals, ref-gaps 0.08 vs 0.26) and more exact (exact-interval
+fraction 0.77 vs 0.71); they fit a clean passage of a different song.
+Span/gap/exact re-ranking terms all flat-to-negative. Not shipped.
+Cheap ranking features are now thoroughly exhausted; what remains is
+extraction quality and the human gate.
