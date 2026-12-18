@@ -72,3 +72,14 @@ variant similarity 0.72 vs good 0.89.
   gains increasingly risk overfitting synth artifacts (rhythm!).
 - If another proxy session: catalog coverage/lead-melody extraction
   quality (the reference side), not query/matcher tweaks.
+
+## Addendum: oracle decomposition (same session)
+
+Fresh 150-case set, matcher on performed notes directly (perfect
+extraction oracle, semitone-rounded, perturbations intact) vs
+extracted notes: **61.3/66.7% vs 45.3/54.0%** top-1/top-5
+(good 83.3 vs 71.7, bad 41.7 vs 23.3, offkey 56.7 vs 36.7;
+`exp_oracle.py`). Extraction costs ~16 points of top-1; ranking/
+catalog/excerpt-recognizability costs the other ~39. Both ceilings
+are real, ranking is the bigger one, and neither is visible from
+the pooled number alone — this decomposition is now one script.
