@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-17)
+## Status (2026-12-18)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -44,7 +44,15 @@ those wholesale hurts), and the octave-displacement cost rose to 1.2:
 catalog 3,714 -> 3,666 songs, identical 500 queries now score
 **top-1 39.8%, top-5 47.6%** (`results/tolerant-grams-2026-12-17.md`).
 Ranking quality against impostors is the ceiling, ahead of the
-human-hum gate.
+human-hum gate. Session 7 (2026-12-18): query cleaning (dropping
+short/odd extracted notes) hurts badly — short notes are real fast
+melody; the rhythm-weight sweep's candidate-restricted gain did not
+survive end-to-end validation, so 0.2 stands; extraction now
+measures against performed ground truth (`performed_notes` in synth
+meta) and `min_note_s` dropped 0.07 -> 0.05 (fresh 150-case set:
+top-1/top-5 44.7/53.3% -> 45.3/54.0%). Pooled proxy unchanged at
+**top-1 39.8%, top-5 47.6%** (`results/query-clean-2026-12-18.md`).
+Proxy tuning is at diminishing returns; the human gate is next.
 
 ## How it works
 
