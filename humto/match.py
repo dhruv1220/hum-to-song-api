@@ -58,6 +58,15 @@ REPEAT_GAP_COST = 0.15  # skipping a repeated-note interval (interval == 0)
 # 1.2 is the conservative point on the plateau
 # (results/tolerant-grams-2026-12-17.md).
 OCTAVE_COST = 1.2
+# Rhythm (log2 duration-ratio) mismatch weight. Swept 2026-12-18 on
+# the identical 500 cached proxy queries (top-60+true candidates):
+# 0.0/0.1/0.2/0.32/0.35/0.5 -> top-1 32.6/37.0/39.2/40.2/40.0/39.6%,
+# but end-to-end at 0.3 top-1 was flat (39.8%) and top-5 fell
+# 47.6% -> 46.0%, so 0.2 stands -- synthesized hums keep MIDI rhythm
+# far better than humans, and the candidate-restricted gain did not
+# survive full ranking (results/query-clean-2026-12-18.md). Named
+# constant so the next sweep is one line, not three hard-codes.
+RHYTHM_WEIGHT = 0.2
 
 
 @dataclass
@@ -111,7 +120,7 @@ def _sub_cost(q_int: int, r_int: int, q_rhy: float, r_rhy: float) -> float:
         pitch_cost += OCTAVE_COST  # octave displacement is forgiven, not free
     if q_int != 0 and r_int != 0 and (q_int > 0) != (r_int > 0) and ad > 2:
         pitch_cost += 0.5  # contour flip
-    rhythm_cost = 0.2 * min(abs(q_rhy - r_rhy), 1.5)
+    rhythm_cost = RHYTHM_WEIGHT * min(abs(q_rhy - r_rhy), 1.5)
     return pitch_cost + rhythm_cost
 
 
@@ -177,7 +186,7 @@ def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> flo
         if qi != 0:
             flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
             pitch = pitch + np.where(flip, 0.5, 0.0)
-        sub = pitch + 0.2 * np.minimum(np.abs(qr - r_rhy), 1.5)
+        sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
         # Extra note in the hum; cheap if it's a re-articulated repeat.
         drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
         base = np.empty(n + 1)
@@ -237,7 +246,7 @@ def _align_costs_batched(q_int: list[int], q_rhy: list[float],
             if qi != 0:
                 flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
                 pitch = pitch + np.where(flip, 0.5, 0.0)
-            sub = pitch + 0.2 * np.minimum(np.abs(qr - r_rhy), 1.5)
+            sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
             sub[pad] = np.inf  # cannot align a query interval into padding
             drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
             base = np.empty((len(chunk), width + 1))

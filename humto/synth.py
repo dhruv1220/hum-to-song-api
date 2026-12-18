@@ -146,5 +146,10 @@ def synthesize_hum(
         "excerpt_start": excerpt_start,
         "excerpt_mode": excerpt_mode,
         "duration_s": round(len(x) / sr, 2),
+        # Ground truth actually rendered (after drops/errors/shift), so
+        # extraction error can be measured separately from matcher
+        # error. Added 2026-12-18; before this the benchmark could not
+        # tell a bad extraction from a bad ranking.
+        "performed_notes": [[round(m, 3), round(d, 3)] for m, d in performed],
     }
     return x, meta

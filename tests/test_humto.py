@@ -260,6 +260,18 @@ class TestSynth(unittest.TestCase):
             self.assertGreater(len(audio), SR)  # > 1s
             self.assertEqual(meta["variant"], var)
 
+    def test_performed_notes_ground_truth(self):
+        # Extraction error must be measurable separately from matcher
+        # error: meta carries the notes actually rendered.
+        audio, meta = synthesize_hum(BY_ID["twinkle"], "bad",
+                                     np.random.default_rng(7))
+        perf = meta["performed_notes"]
+        self.assertGreaterEqual(len(perf), 5)
+        self.assertTrue(all(len(n) == 2 and n[1] > 0 for n in perf))
+        # extract_notes passes segmentation kwargs through.
+        notes = extract_notes(audio, SR, min_note_s=0.05)
+        self.assertGreaterEqual(len(notes), 3)
+
 
 class TestMidi(unittest.TestCase):
     def test_roundtrip_and_extract(self):

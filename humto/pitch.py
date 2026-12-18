@@ -137,7 +137,7 @@ def _median_filter(v: np.ndarray, k: int = 5) -> np.ndarray:
 
 
 def segment_notes(
-    times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.07, max_gap_s: float = 0.09
+    times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.05, max_gap_s: float = 0.09
 ) -> list[Note]:
     """Quantize an f0 track into notes.
 
@@ -146,6 +146,14 @@ def segment_notes(
     min_note_s (absorbing them into neighbours) -> merge same-pitch
     segments separated by a short unvoiced gap.
     """
+    # min_note_s 0.07 -> 0.05 on 2026-12-18: fresh 150-case proxy set
+    # (seed 20261218), extraction interval-similarity vs performed
+    # ground truth 0.795 -> 0.801 and matcher top-1/top-5
+    # 44.7/53.3% -> 45.3/54.0%; 0.03-0.05 plateau, 0.10+ destroys
+    # fast melody notes (sim 0.70). Short notes are real melody, not
+    # segmentation artifacts -- dropping extracted notes <0.10s in
+    # the matcher likewise costs top-1 39.2% -> 30.8% on the cached
+    # 500 (results/query-clean-2026-12-18.md).
     hop = float(times[1] - times[0]) if len(times) > 1 else 0.01
     voiced = f0 > 0
     if not voiced.any():
@@ -242,9 +250,9 @@ def segment_notes(
     return notes
 
 
-def extract_notes(x: np.ndarray, sr: int) -> list[Note]:
+def extract_notes(x: np.ndarray, sr: int, **segment_kw) -> list[Note]:
     times, f0, _ = track_f0(x, sr)
-    return segment_notes(times, f0)
+    return segment_notes(times, f0, **segment_kw)
 
 
 def extract_notes_from_wav(path: str) -> list[Note]:
