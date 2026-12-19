@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-18)
+## Status (2026-12-19)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -53,6 +53,24 @@ meta) and `min_note_s` dropped 0.07 -> 0.05 (fresh 150-case set:
 top-1/top-5 44.7/53.3% -> 45.3/54.0%). Pooled proxy unchanged at
 **top-1 39.8%, top-5 47.6%** (`results/query-clean-2026-12-18.md`).
 Proxy tuning is at diminishing returns; the human gate is next.
+Session 8 (2026-12-19) audited the reference side and found the
+catalog was largely the wrong musical line: lead-track selection
+picked the densest track (piano/guitar accompaniment), matching an
+explicitly named MELODY/Voice track only 9.5% of the time, and
+ingest dropped songs whose densest track failed plausibility even
+when a clean vocal track existed. The pooled proxy could not see
+this — its queries are hummed from the reference itself. Candidate
+scoring by track name, GM program, monophony, and melodic shape
+takes named-track agreement to 97.1% and plausible coverage
+26.9% -> 95.4% (3,444-file sample); the rebuilt catalog is
+**12,687 songs** (was 3,666), 79% of shared songs with a new
+reference. On vocal-line queries (hums synthesized from named
+MELODY tracks, songs in both DBs, n=150) top-1/top-5 go
+**8.7%/10.7% (old DB) -> 40.7%/50.0% (new DB)** despite 3.5x the
+distractors; fresh hook proxy on the new catalog is 52%/64%
+(n=100). The identical-500 pooled set is retired as a comparator —
+its queries came from the old, wrong references
+(`results/track-selection-2026-12-19.md`).
 
 ## How it works
 
@@ -72,14 +90,18 @@ Proxy tuning is at diminishing returns; the human gate is next.
    pre-filter (exact + bucketed-contour grams, IDF weighted,
    length-normalized so long catalog melodies don't crowd out the true
    song) picks 4,000 candidates for the DP, and ranking subtracts a
-   small gram-overlap bonus: ~0.4s/query at a 3.8k-song DB.
+   small gram-overlap bonus: ~0.9s/hum end-to-end in the catalog
+   benchmark at a 12.7k-song DB (synthesis + extraction included).
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
 3. **Reference DB** (`humto/melodies.py`) — 43 hand-encoded seed melodies
    (pop / classical / folk / Bollywood hooks) for pipeline measurement.
    Catalog ingestion from MIDI corpora via `ingest.py` + `humto/midi.py`
-   (SMF parser + lead-melody extraction) — melodies directly from MIDI,
+   (SMF parser + lead-melody extraction: (track, channel) candidates
+   scored by track name, GM program, monophony, and melodic shape so
+   the reference is the sung line, not the densest accompaniment;
+   first plausible candidate wins) — melodies directly from MIDI,
    no audio licensing needed for v1. Catalog data derives from the
    [Lakh MIDI Dataset](https://colinraffel.com/projects/lmd/) (CC-BY 4.0;
    Colin Raffel, *Learning-Based Methods for Comparing Sequences, with
@@ -108,9 +130,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
-- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 3,666 songs after melody + near-duplicate dedupe)
-- [ ] Catalog-scale accuracy: ranking vs impostors, passage-level
-      indexing (pooled proxy top-1 39.8% at 3.7k songs)
+- [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 12,687 songs after lead-track selection + melody/near-duplicate dedupe)
+- [ ] Catalog-scale accuracy: bad-hum extraction/ranking (vocal-line
+      proxy top-1 40.7% at 12.7k songs; bad variant only 10%)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
