@@ -3,7 +3,8 @@
 
 Expects the Lakh "clean_midi" layout (Artist/Title.mid) but works on any
 tree of .mid files. For each file: parse, extract the lead melody
-(humto.midi.extract_melody), filter to plausible sung melodies, dedupe by
+(humto.midi.extract_candidates, ranked; first plausible candidate wins),
+filter to plausible sung melodies, dedupe by
 (artist, title) and by exact collapsed-interval melody. Output:
 data/catalog.jsonl, one song per line:
 {id, title, artist, segment, notes: [[midi, beats], ...]}.
@@ -36,7 +37,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from humto.midi import extract_melody, read_midi
+from humto.midi import extract_candidates, read_midi
 
 MIN_NOTES = 12
 MAX_NOTES = 600
@@ -201,11 +202,20 @@ def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
             seen.add(key)
             try:
                 mf = read_midi(os.path.join(dirpath, name))
-                melody = extract_melody(mf)
+                # Ranked (track, channel) candidates, best lead first;
+                # take the first that is a plausible sung melody. The
+                # pre-2026-12-19 ingest judged only the single densest
+                # track and dropped the song if it failed, even when a
+                # named MELODY track was present (audit: 233/368
+                # implausible picks in a 500-file sample had a plausible
+                # alternative track).
+                melody = next(
+                    (c.melody for c in extract_candidates(mf)
+                     if plausible(c.melody)), [])
             except Exception:
                 stats["parse_errors"] += 1
                 continue
-            if not plausible(melody):
+            if not melody:
                 stats["filtered"] += 1
                 continue
             rows.append({

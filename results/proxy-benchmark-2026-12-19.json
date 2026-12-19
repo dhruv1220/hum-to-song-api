@@ -1,0 +1,4907 @@
+{
+  "summary": {
+    "kind": "synthesized-proxy (NOT human hums; does not satisfy kill-rule gate)",
+    "n": 50,
+    "seed": 20261212,
+    "db_size": 43,
+    "top1": 0.76,
+    "top5": 0.78,
+    "by_segment": {
+      "bollywood": {
+        "n": 15,
+        "top1": 0.667,
+        "top5": 0.733
+      },
+      "classical": {
+        "n": 8,
+        "top1": 0.875,
+        "top5": 0.875
+      },
+      "folk": {
+        "n": 8,
+        "top1": 0.625,
+        "top5": 0.625
+      },
+      "pop": {
+        "n": 19,
+        "top1": 0.842,
+        "top5": 0.842
+      }
+    },
+    "by_variant": {
+      "bad": {
+        "n": 20,
+        "top1": 0.55,
+        "top5": 0.6
+      },
+      "good": {
+        "n": 20,
+        "top1": 1.0,
+        "top5": 1.0
+      },
+      "offkey": {
+        "n": 10,
+        "top1": 0.7,
+        "top5": 0.7
+      }
+    },
+    "seconds_total": 4.3,
+    "seconds_per_hum": 0.09
+  },
+  "rows": [
+    {
+      "song_id": "habanera",
+      "title": "Habanera (Carmen)",
+      "segment": "classical",
+      "variant": "good",
+      "transpose_semitones": -3,
+      "drift_cents": -0.3,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 5.53,
+      "performed_notes": [
+        [
+          71.026,
+          0.691
+        ],
+        [
+          69.914,
+          0.237
+        ],
+        [
+          68.878,
+          0.462
+        ],
+        [
+          68.042,
+          0.258
+        ],
+        [
+          67.065,
+          0.245
+        ],
+        [
+          65.854,
+          0.98
+        ],
+        [
+          66.043,
+          0.23
+        ],
+        [
+          64.979,
+          0.244
+        ],
+        [
+          65.981,
+          0.254
+        ],
+        [
+          66.979,
+          0.243
+        ],
+        [
+          66.022,
+          0.243
+        ],
+        [
+          64.964,
+          0.255
+        ],
+        [
+          61.916,
+          1.038
+        ]
+      ],
+      "extracted_notes": 12,
+      "top5": [
+        {
+          "id": "habanera",
+          "title": "Habanera (Carmen)",
+          "confidence": 0.994
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.612
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.594
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.593
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.588
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "amazing-grace",
+      "title": "Amazing Grace",
+      "segment": "pop",
+      "variant": "offkey",
+      "transpose_semitones": -4,
+      "drift_cents": 35.7,
+      "dropped_notes": 0,
+      "key_shift_at_note": 5,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 16,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 10.4,
+      "performed_notes": [
+        [
+          57.575,
+          0.337
+        ],
+        [
+          62.991,
+          1.074
+        ],
+        [
+          66.15,
+          0.247
+        ],
+        [
+          62.614,
+          0.251
+        ],
+        [
+          67.013,
+          0.911
+        ],
+        [
+          66.119,
+          0.502
+        ],
+        [
+          64.67,
+          0.949
+        ],
+        [
+          60.545,
+          0.473
+        ],
+        [
+          58.83,
+          0.883
+        ],
+        [
+          59.404,
+          0.52
+        ],
+        [
+          64.879,
+          0.679
+        ],
+        [
+          67.819,
+          0.221
+        ],
+        [
+          63.775,
+          0.246
+        ],
+        [
+          68.763,
+          0.976
+        ],
+        [
+          66.48,
+          0.43
+        ],
+        [
+          71.447,
+          1.549
+        ]
+      ],
+      "extracted_notes": 15,
+      "top5": [
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.808
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.587
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.585
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.575
+        },
+        {
+          "id": "blue-danube",
+          "title": "Blue Danube Waltz (opening)",
+          "confidence": 0.567
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "mary-lamb",
+      "title": "Mary Had a Little Lamb",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": 1,
+      "drift_cents": 2.0,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 9,
+      "excerpt_mode": "random",
+      "duration_s": 7.01,
+      "performed_notes": [
+        [
+          62.816,
+          0.814
+        ],
+        [
+          65.019,
+          0.406
+        ],
+        [
+          68.207,
+          0.392
+        ],
+        [
+          68.26,
+          0.799
+        ],
+        [
+          65.143,
+          0.394
+        ],
+        [
+          63.011,
+          0.415
+        ],
+        [
+          60.84,
+          0.415
+        ],
+        [
+          63.071,
+          0.404
+        ],
+        [
+          65.223,
+          0.398
+        ],
+        [
+          64.915,
+          0.4
+        ],
+        [
+          64.83,
+          0.379
+        ],
+        [
+          65.019,
+          0.397
+        ],
+        [
+          63.241,
+          0.414
+        ],
+        [
+          62.995,
+          0.414
+        ],
+        [
+          65.072,
+          0.416
+        ]
+      ],
+      "extracted_notes": 10,
+      "top5": [
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.973
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.742
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.731
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.722
+        },
+        {
+          "id": "tujhe-dekha-to",
+          "title": "Tujhe Dekha To (DDLJ)",
+          "confidence": 0.702
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "kal-ho-naa-ho",
+      "title": "Kal Ho Naa Ho (title)",
+      "segment": "bollywood",
+      "variant": "offkey",
+      "transpose_semitones": -5,
+      "drift_cents": -42.8,
+      "dropped_notes": 2,
+      "key_shift_at_note": 8,
+      "key_shift_semitones": -1,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.99,
+      "performed_notes": [
+        [
+          62.121,
+          0.471
+        ],
+        [
+          63.67,
+          0.44
+        ],
+        [
+          66.035,
+          0.952
+        ],
+        [
+          63.585,
+          0.269
+        ],
+        [
+          61.949,
+          0.475
+        ],
+        [
+          58.608,
+          0.479
+        ],
+        [
+          56.58,
+          0.998
+        ],
+        [
+          58.598,
+          0.244
+        ],
+        [
+          61.515,
+          0.536
+        ],
+        [
+          62.504,
+          0.966
+        ],
+        [
+          62.459,
+          0.504
+        ],
+        [
+          62.98,
+          0.504
+        ]
+      ],
+      "extracted_notes": 8,
+      "top5": [
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.726
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.715
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.697
+        },
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.695
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.687
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "oh-susanna",
+      "title": "Oh! Susanna",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": 0,
+      "drift_cents": 58.9,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 3.12,
+      "performed_notes": [
+        [
+          60.878,
+          0.206
+        ],
+        [
+          62.06,
+          0.203
+        ],
+        [
+          64.432,
+          0.233
+        ],
+        [
+          66.487,
+          0.206
+        ],
+        [
+          69.217,
+          0.207
+        ],
+        [
+          67.081,
+          0.438
+        ],
+        [
+          63.661,
+          0.358
+        ],
+        [
+          60.582,
+          0.234
+        ],
+        [
+          61.799,
+          0.179
+        ],
+        [
+          65.635,
+          0.326
+        ],
+        [
+          63.931,
+          0.191
+        ],
+        [
+          63.084,
+          0.187
+        ]
+      ],
+      "extracted_notes": 10,
+      "top5": [
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.671
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.63
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.63
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.626
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.618
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "gerua",
+      "title": "Gerua (Dilwale)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": 1,
+      "drift_cents": 3.5,
+      "dropped_notes": 3,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.36,
+      "performed_notes": [
+        [
+          62.994,
+          0.514
+        ],
+        [
+          70.073,
+          0.576
+        ],
+        [
+          65.073,
+          0.544
+        ],
+        [
+          63.284,
+          0.998
+        ],
+        [
+          61.461,
+          0.289
+        ],
+        [
+          62.816,
+          0.522
+        ],
+        [
+          65.409,
+          0.475
+        ],
+        [
+          63.555,
+          0.484
+        ],
+        [
+          60.941,
+          0.508
+        ],
+        [
+          62.604,
+          1.3
+        ]
+      ],
+      "extracted_notes": 8,
+      "top5": [
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.607
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.604
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.604
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.6
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.594
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "ae-dil-hai-mushkil",
+      "title": "Ae Dil Hai Mushkil (title)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 1,
+      "drift_cents": -1.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.97,
+      "performed_notes": [
+        [
+          70.013,
+          0.404
+        ],
+        [
+          68.01,
+          0.373
+        ],
+        [
+          65.164,
+          0.415
+        ],
+        [
+          68.22,
+          0.831
+        ],
+        [
+          69.633,
+          0.393
+        ],
+        [
+          72.169,
+          0.405
+        ],
+        [
+          69.934,
+          0.398
+        ],
+        [
+          68.103,
+          0.41
+        ],
+        [
+          64.905,
+          0.753
+        ],
+        [
+          62.896,
+          0.396
+        ],
+        [
+          64.895,
+          0.397
+        ],
+        [
+          68.018,
+          0.409
+        ],
+        [
+          64.867,
+          0.385
+        ],
+        [
+          62.753,
+          0.85
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.981
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.792
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.734
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.704
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.693
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "silent-night",
+      "title": "Silent Night",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": -3,
+      "drift_cents": 19.8,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 13.45,
+      "performed_notes": [
+        [
+          64.138,
+          0.771
+        ],
+        [
+          65.8,
+          0.249
+        ],
+        [
+          63.988,
+          0.526
+        ],
+        [
+          60.944,
+          1.489
+        ],
+        [
+          64.025,
+          0.704
+        ],
+        [
+          66.206,
+          0.251
+        ],
+        [
+          64.098,
+          0.513
+        ],
+        [
+          61.185,
+          1.552
+        ],
+        [
+          71.158,
+          1.049
+        ],
+        [
+          71.113,
+          0.477
+        ],
+        [
+          68.266,
+          1.564
+        ],
+        [
+          69.161,
+          1.064
+        ],
+        [
+          69.074,
+          0.512
+        ],
+        [
+          64.057,
+          1.588
+        ],
+        [
+          66.316,
+          0.988
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.978
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.655
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.642
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.624
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.623
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "shave-haircut",
+      "title": "Shave and a Haircut",
+      "segment": "pop",
+      "variant": "offkey",
+      "transpose_semitones": -4,
+      "drift_cents": 46.2,
+      "dropped_notes": 1,
+      "key_shift_at_note": 2,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 7,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 2.86,
+      "performed_notes": [
+        [
+          55.732,
+          0.267
+        ],
+        [
+          51.391,
+          0.357
+        ],
+        [
+          52.283,
+          0.187
+        ],
+        [
+          52.747,
+          0.769
+        ],
+        [
+          57.528,
+          0.39
+        ],
+        [
+          57.057,
+          0.737
+        ]
+      ],
+      "extracted_notes": 6,
+      "top5": [
+        {
+          "id": "london-bridge",
+          "title": "London Bridge",
+          "confidence": 0.695
+        },
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.627
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.62
+        },
+        {
+          "id": "habanera",
+          "title": "Habanera (Carmen)",
+          "confidence": 0.609
+        },
+        {
+          "id": "row-row",
+          "title": "Row Row Row Your Boat",
+          "confidence": 0.604
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "william-tell",
+      "title": "William Tell Overture (finale)",
+      "segment": "classical",
+      "variant": "offkey",
+      "transpose_semitones": -2,
+      "drift_cents": 20.4,
+      "dropped_notes": 1,
+      "key_shift_at_note": 6,
+      "key_shift_semitones": -1,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 2.93,
+      "performed_notes": [
+        [
+          61.531,
+          0.156
+        ],
+        [
+          65.41,
+          0.187
+        ],
+        [
+          69.991,
+          0.215
+        ],
+        [
+          70.209,
+          0.213
+        ],
+        [
+          68.98,
+          0.197
+        ],
+        [
+          65.997,
+          0.188
+        ],
+        [
+          64.664,
+          0.192
+        ],
+        [
+          61.461,
+          0.113
+        ],
+        [
+          64.609,
+          0.119
+        ],
+        [
+          66.066,
+          0.189
+        ],
+        [
+          67.959,
+          0.2
+        ],
+        [
+          69.0,
+          0.397
+        ],
+        [
+          67.955,
+          0.415
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "william-tell",
+          "title": "William Tell Overture (finale)",
+          "confidence": 0.743
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.647
+        },
+        {
+          "id": "brahms-lullaby",
+          "title": "Brahms' Lullaby",
+          "confidence": 0.645
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.628
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.626
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "jingle-bells",
+      "title": "Jingle Bells (chorus)",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": 2,
+      "drift_cents": 11.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 5,
+      "excerpt_mode": "random",
+      "duration_s": 8.29,
+      "performed_notes": [
+        [
+          65.755,
+          0.983
+        ],
+        [
+          65.96,
+          0.481
+        ],
+        [
+          69.101,
+          0.478
+        ],
+        [
+          61.947,
+          0.741
+        ],
+        [
+          64.139,
+          0.25
+        ],
+        [
+          66.14,
+          1.99
+        ],
+        [
+          66.957,
+          0.501
+        ],
+        [
+          66.989,
+          0.494
+        ],
+        [
+          67.277,
+          0.727
+        ],
+        [
+          67.206,
+          0.253
+        ],
+        [
+          66.966,
+          0.482
+        ],
+        [
+          66.036,
+          0.494
+        ],
+        [
+          66.233,
+          0.259
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "jingle-bells",
+          "title": "Jingle Bells (chorus)",
+          "confidence": 0.954
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.713
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.656
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.646
+        },
+        {
+          "id": "jana-gana-mana",
+          "title": "Jana Gana Mana (national anthem)",
+          "confidence": 0.628
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "deck-the-halls",
+      "title": "Deck the Halls",
+      "segment": "pop",
+      "variant": "offkey",
+      "transpose_semitones": -2,
+      "drift_cents": 16.9,
+      "dropped_notes": 1,
+      "key_shift_at_note": 7,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 12,
+      "excerpt_start": 7,
+      "excerpt_mode": "random",
+      "duration_s": 5.86,
+      "performed_notes": [
+        [
+          57.165,
+          0.49
+        ],
+        [
+          57.587,
+          0.442
+        ],
+        [
+          59.437,
+          0.477
+        ],
+        [
+          61.687,
+          0.468
+        ],
+        [
+          64.612,
+          0.982
+        ],
+        [
+          65.053,
+          0.997
+        ],
+        [
+          65.677,
+          0.464
+        ],
+        [
+          68.291,
+          0.224
+        ],
+        [
+          70.66,
+          0.242
+        ],
+        [
+          71.091,
+          0.408
+        ],
+        [
+          72.536,
+          0.513
+        ]
+      ],
+      "extracted_notes": 9,
+      "top5": [
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.701
+        },
+        {
+          "id": "london-bridge",
+          "title": "London Bridge",
+          "confidence": 0.604
+        },
+        {
+          "id": "jana-gana-mana",
+          "title": "Jana Gana Mana (national anthem)",
+          "confidence": 0.603
+        },
+        {
+          "id": "turkish-march",
+          "title": "Turkish March (Mozart)",
+          "confidence": 0.595
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.575
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "when-the-saints",
+      "title": "When the Saints Go Marching In",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": 5,
+      "drift_cents": 20.0,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 2,
+      "excerpt_mode": "random",
+      "duration_s": 6.75,
+      "performed_notes": [
+        [
+          69.606,
+          0.353
+        ],
+        [
+          70.9,
+          0.897
+        ],
+        [
+          64.676,
+          0.366
+        ],
+        [
+          69.199,
+          0.379
+        ],
+        [
+          71.15,
+          0.735
+        ],
+        [
+          64.589,
+          0.438
+        ],
+        [
+          68.818,
+          0.425
+        ],
+        [
+          70.03,
+          0.2
+        ],
+        [
+          72.242,
+          0.375
+        ],
+        [
+          69.694,
+          0.364
+        ],
+        [
+          65.98,
+          0.457
+        ],
+        [
+          68.731,
+          0.393
+        ],
+        [
+          66.829,
+          0.868
+        ],
+        [
+          70.026,
+          0.355
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.758
+        },
+        {
+          "id": "eine-kleine",
+          "title": "Eine kleine Nachtmusik (opening)",
+          "confidence": 0.621
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.591
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.586
+        },
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.578
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "dil-diyan-gallan",
+      "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": -4,
+      "drift_cents": -78.5,
+      "dropped_notes": 2,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 5.77,
+      "performed_notes": [
+        [
+          60.607,
+          0.474
+        ],
+        [
+          62.776,
+          0.472
+        ],
+        [
+          64.248,
+          0.488
+        ],
+        [
+          62.677,
+          0.414
+        ],
+        [
+          58.096,
+          0.417
+        ],
+        [
+          62.851,
+          0.441
+        ],
+        [
+          59.06,
+          0.441
+        ],
+        [
+          57.986,
+          0.313
+        ],
+        [
+          55.521,
+          0.905
+        ],
+        [
+          56.51,
+          0.244
+        ],
+        [
+          58.723,
+          0.444
+        ],
+        [
+          56.794,
+          0.567
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.634
+        },
+        {
+          "id": "happy-birthday",
+          "title": "Happy Birthday",
+          "confidence": 0.611
+        },
+        {
+          "id": "jingle-bells",
+          "title": "Jingle Bells (chorus)",
+          "confidence": 0.61
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.605
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.604
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "canon-in-d",
+      "title": "Canon in D (Pachelbel, first violin)",
+      "segment": "classical",
+      "variant": "good",
+      "transpose_semitones": 0,
+      "drift_cents": -19.1,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 8,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.86,
+      "performed_notes": [
+        [
+          78.061,
+          0.832
+        ],
+        [
+          75.923,
+          0.846
+        ],
+        [
+          73.78,
+          0.816
+        ],
+        [
+          72.763,
+          0.896
+        ],
+        [
+          70.697,
+          0.87
+        ],
+        [
+          68.806,
+          0.818
+        ],
+        [
+          70.961,
+          0.806
+        ],
+        [
+          72.994,
+          0.824
+        ]
+      ],
+      "extracted_notes": 8,
+      "top5": [
+        {
+          "id": "canon-in-d",
+          "title": "Canon in D (Pachelbel, first violin)",
+          "confidence": 0.987
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.781
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.776
+        },
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.751
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.733
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "yankee-doodle",
+      "title": "Yankee Doodle",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": -5,
+      "drift_cents": -71.3,
+      "dropped_notes": 2,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 11,
+      "excerpt_mode": "random",
+      "duration_s": 5.82,
+      "performed_notes": [
+        [
+          59.098,
+          0.425
+        ],
+        [
+          54.692,
+          0.756
+        ],
+        [
+          54.327,
+          0.393
+        ],
+        [
+          54.089,
+          0.393
+        ],
+        [
+          57.2,
+          0.377
+        ],
+        [
+          59.17,
+          0.392
+        ],
+        [
+          58.077,
+          0.395
+        ],
+        [
+          58.287,
+          0.392
+        ],
+        [
+          53.678,
+          0.398
+        ],
+        [
+          49.017,
+          0.232
+        ],
+        [
+          50.898,
+          0.376
+        ],
+        [
+          53.609,
+          0.429
+        ],
+        [
+          54.369,
+          0.716
+        ]
+      ],
+      "extracted_notes": 10,
+      "top5": [
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.652
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.624
+        },
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.617
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.61
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.595
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "twinkle",
+      "title": "Twinkle Twinkle Little Star",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": 0,
+      "drift_cents": -74.0,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 11,
+      "excerpt_start": 3,
+      "excerpt_mode": "random",
+      "duration_s": 4.97,
+      "performed_notes": [
+        [
+          67.725,
+          0.432
+        ],
+        [
+          69.154,
+          0.388
+        ],
+        [
+          68.804,
+          0.451
+        ],
+        [
+          67.076,
+          0.369
+        ],
+        [
+          63.509,
+          0.427
+        ],
+        [
+          64.355,
+          0.349
+        ],
+        [
+          63.509,
+          0.22
+        ],
+        [
+          63.593,
+          0.412
+        ],
+        [
+          60.079,
+          0.441
+        ],
+        [
+          60.26,
+          0.424
+        ],
+        [
+          58.112,
+          0.907
+        ]
+      ],
+      "extracted_notes": 6,
+      "top5": [
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.76
+        },
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.717
+        },
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.699
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.687
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.683
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "canon-in-d",
+      "title": "Canon in D (Pachelbel, first violin)",
+      "segment": "classical",
+      "variant": "offkey",
+      "transpose_semitones": -2,
+      "drift_cents": 0.2,
+      "dropped_notes": 1,
+      "key_shift_at_note": 3,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 8,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.07,
+      "performed_notes": [
+        [
+          76.011,
+          0.978
+        ],
+        [
+          74.457,
+          0.923
+        ],
+        [
+          71.793,
+          0.949
+        ],
+        [
+          72.128,
+          0.97
+        ],
+        [
+          70.147,
+          0.584
+        ],
+        [
+          67.793,
+          0.601
+        ],
+        [
+          72.728,
+          0.917
+        ]
+      ],
+      "extracted_notes": 6,
+      "top5": [
+        {
+          "id": "auld-lang-syne",
+          "title": "Auld Lang Syne",
+          "confidence": 0.789
+        },
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.785
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.704
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.691
+        },
+        {
+          "id": "william-tell",
+          "title": "William Tell Overture (finale)",
+          "confidence": 0.686
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "greensleeves",
+      "title": "Greensleeves",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": 1,
+      "drift_cents": 25.8,
+      "dropped_notes": 2,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 12,
+      "excerpt_start": 3,
+      "excerpt_mode": "random",
+      "duration_s": 5.51,
+      "performed_notes": [
+        [
+          76.323,
+          0.281
+        ],
+        [
+          77.708,
+          0.519
+        ],
+        [
+          74.83,
+          1.135
+        ],
+        [
+          71.419,
+          0.552
+        ],
+        [
+          67.96,
+          0.318
+        ],
+        [
+          70.594,
+          0.526
+        ],
+        [
+          72.377,
+          1.092
+        ],
+        [
+          71.024,
+          0.444
+        ],
+        [
+          70.635,
+          0.273
+        ],
+        [
+          69.318,
+          0.219
+        ]
+      ],
+      "extracted_notes": 9,
+      "top5": [
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.733
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.692
+        },
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.65
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.642
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.635
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "scarborough-fair",
+      "title": "Scarborough Fair",
+      "segment": "folk",
+      "variant": "offkey",
+      "transpose_semitones": -5,
+      "drift_cents": -6.5,
+      "dropped_notes": 2,
+      "key_shift_at_note": 9,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 15,
+      "excerpt_start": 8,
+      "excerpt_mode": "random",
+      "duration_s": 6.06,
+      "performed_notes": [
+        [
+          69.272,
+          0.448
+        ],
+        [
+          71.451,
+          0.392
+        ],
+        [
+          70.987,
+          0.444
+        ],
+        [
+          69.239,
+          0.417
+        ],
+        [
+          67.146,
+          0.287
+        ],
+        [
+          64.0,
+          0.763
+        ],
+        [
+          64.213,
+          0.361
+        ],
+        [
+          67.28,
+          0.382
+        ],
+        [
+          65.719,
+          0.704
+        ],
+        [
+          63.311,
+          0.234
+        ],
+        [
+          64.779,
+          0.421
+        ],
+        [
+          60.155,
+          0.242
+        ],
+        [
+          58.571,
+          0.814
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.647
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.63
+        },
+        {
+          "id": "eine-kleine",
+          "title": "Eine kleine Nachtmusik (opening)",
+          "confidence": 0.618
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.615
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.612
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "dil-diyan-gallan",
+      "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": 4,
+      "drift_cents": 15.4,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 7.21,
+      "performed_notes": [
+        [
+          66.152,
+          0.456
+        ],
+        [
+          70.863,
+          0.48
+        ],
+        [
+          74.916,
+          0.519
+        ],
+        [
+          72.407,
+          0.565
+        ],
+        [
+          65.75,
+          0.472
+        ],
+        [
+          68.235,
+          0.316
+        ],
+        [
+          71.409,
+          0.51
+        ],
+        [
+          68.02,
+          0.539
+        ],
+        [
+          65.632,
+          0.416
+        ],
+        [
+          64.727,
+          0.92
+        ],
+        [
+          65.745,
+          0.468
+        ],
+        [
+          68.657,
+          0.513
+        ],
+        [
+          67.426,
+          0.882
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.644
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.642
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.623
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.611
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.606
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": true
+    },
+    {
+      "song_id": "jingle-bells",
+      "title": "Jingle Bells (chorus)",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": 5,
+      "drift_cents": -6.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 5,
+      "excerpt_mode": "random",
+      "duration_s": 8.67,
+      "performed_notes": [
+        [
+          69.047,
+          1.016
+        ],
+        [
+          69.241,
+          0.5
+        ],
+        [
+          72.005,
+          0.506
+        ],
+        [
+          65.003,
+          0.734
+        ],
+        [
+          67.03,
+          0.228
+        ],
+        [
+          69.059,
+          2.086
+        ],
+        [
+          69.796,
+          0.477
+        ],
+        [
+          69.743,
+          0.489
+        ],
+        [
+          69.892,
+          0.739
+        ],
+        [
+          70.199,
+          0.254
+        ],
+        [
+          70.043,
+          0.5
+        ],
+        [
+          68.999,
+          0.503
+        ],
+        [
+          68.736,
+          0.239
+        ],
+        [
+          68.805,
+          0.253
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "jingle-bells",
+          "title": "Jingle Bells (chorus)",
+          "confidence": 0.961
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.718
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.651
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.649
+        },
+        {
+          "id": "jana-gana-mana",
+          "title": "Jana Gana Mana (national anthem)",
+          "confidence": 0.632
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "minuet-in-g",
+      "title": "Minuet in G (Petzold)",
+      "segment": "classical",
+      "variant": "good",
+      "transpose_semitones": 2,
+      "drift_cents": 3.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 4.81,
+      "performed_notes": [
+        [
+          75.83,
+          0.439
+        ],
+        [
+          69.043,
+          0.207
+        ],
+        [
+          70.962,
+          0.209
+        ],
+        [
+          72.916,
+          0.216
+        ],
+        [
+          73.972,
+          0.21
+        ],
+        [
+          76.043,
+          0.41
+        ],
+        [
+          68.863,
+          0.433
+        ],
+        [
+          69.065,
+          0.414
+        ],
+        [
+          78.181,
+          0.423
+        ],
+        [
+          74.106,
+          0.206
+        ],
+        [
+          76.146,
+          0.21
+        ],
+        [
+          77.96,
+          0.208
+        ],
+        [
+          79.999,
+          0.208
+        ],
+        [
+          69.087,
+          0.431
+        ],
+        [
+          69.095,
+          0.436
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "minuet-in-g",
+          "title": "Minuet in G (Petzold)",
+          "confidence": 0.993
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.614
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.611
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.583
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.57
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "frere-jacques",
+      "title": "Frere Jacques",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": -3,
+      "drift_cents": 31.5,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 10,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 4.12,
+      "performed_notes": [
+        [
+          57.623,
+          0.308
+        ],
+        [
+          59.199,
+          0.487
+        ],
+        [
+          60.39,
+          0.508
+        ],
+        [
+          57.47,
+          0.409
+        ],
+        [
+          57.234,
+          0.331
+        ],
+        [
+          58.678,
+          0.505
+        ],
+        [
+          57.187,
+          0.508
+        ],
+        [
+          60.874,
+          0.448
+        ],
+        [
+          61.464,
+          0.466
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "jingle-bells",
+          "title": "Jingle Bells (chorus)",
+          "confidence": 0.711
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.671
+        },
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.664
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.64
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.64
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "gerua",
+      "title": "Gerua (Dilwale)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 5,
+      "drift_cents": 8.3,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 7.48,
+      "performed_notes": [
+        [
+          67.022,
+          0.465
+        ],
+        [
+          68.946,
+          0.451
+        ],
+        [
+          71.919,
+          0.929
+        ],
+        [
+          73.985,
+          0.45
+        ],
+        [
+          71.895,
+          0.448
+        ],
+        [
+          69.106,
+          0.474
+        ],
+        [
+          67.023,
+          0.899
+        ],
+        [
+          65.115,
+          0.459
+        ],
+        [
+          67.227,
+          0.452
+        ],
+        [
+          69.068,
+          0.451
+        ],
+        [
+          67.072,
+          0.476
+        ],
+        [
+          65.206,
+          0.452
+        ],
+        [
+          67.136,
+          0.921
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.989
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.748
+        },
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.745
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.709
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.699
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "hum-honge-kamyab",
+      "title": "Hum Honge Kamyab",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 3,
+      "drift_cents": 3.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 9.52,
+      "performed_notes": [
+        [
+          62.862,
+          0.575
+        ],
+        [
+          66.778,
+          0.547
+        ],
+        [
+          70.045,
+          1.096
+        ],
+        [
+          70.102,
+          0.544
+        ],
+        [
+          72.007,
+          0.553
+        ],
+        [
+          70.088,
+          0.562
+        ],
+        [
+          66.922,
+          0.567
+        ],
+        [
+          70.067,
+          1.132
+        ],
+        [
+          67.16,
+          0.529
+        ],
+        [
+          64.833,
+          0.536
+        ],
+        [
+          63.028,
+          0.557
+        ],
+        [
+          64.932,
+          0.544
+        ],
+        [
+          67.028,
+          0.558
+        ],
+        [
+          64.961,
+          1.067
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.989
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.731
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.685
+        },
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.68
+        },
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.68
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "oh-susanna",
+      "title": "Oh! Susanna",
+      "segment": "folk",
+      "variant": "good",
+      "transpose_semitones": 0,
+      "drift_cents": -5.5,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 13,
+      "excerpt_start": 14,
+      "excerpt_mode": "random",
+      "duration_s": 3.8,
+      "performed_notes": [
+        [
+          60.023,
+          0.208
+        ],
+        [
+          62.033,
+          0.212
+        ],
+        [
+          64.055,
+          0.402
+        ],
+        [
+          66.939,
+          0.407
+        ],
+        [
+          67.011,
+          0.207
+        ],
+        [
+          68.798,
+          0.204
+        ],
+        [
+          66.856,
+          0.405
+        ],
+        [
+          63.731,
+          0.399
+        ],
+        [
+          59.952,
+          0.205
+        ],
+        [
+          61.968,
+          0.205
+        ],
+        [
+          63.769,
+          0.393
+        ],
+        [
+          61.84,
+          0.204
+        ],
+        [
+          62.032,
+          0.2
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.967
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.707
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.698
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.674
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.666
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "happy-birthday",
+      "title": "Happy Birthday",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": 5,
+      "drift_cents": 2.1,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 12,
+      "excerpt_start": 2,
+      "excerpt_mode": "random",
+      "duration_s": 5.91,
+      "performed_notes": [
+        [
+          69.015,
+          0.47
+        ],
+        [
+          67.141,
+          0.484
+        ],
+        [
+          71.795,
+          0.465
+        ],
+        [
+          71.044,
+          0.927
+        ],
+        [
+          67.006,
+          0.239
+        ],
+        [
+          66.868,
+          0.252
+        ],
+        [
+          69.151,
+          0.473
+        ],
+        [
+          66.902,
+          0.485
+        ],
+        [
+          73.888,
+          0.469
+        ],
+        [
+          72.009,
+          1.013
+        ],
+        [
+          67.044,
+          0.242
+        ],
+        [
+          67.094,
+          0.244
+        ]
+      ],
+      "extracted_notes": 10,
+      "top5": [
+        {
+          "id": "happy-birthday",
+          "title": "Happy Birthday",
+          "confidence": 0.987
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.622
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.614
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.613
+        },
+        {
+          "id": "old-macdonald",
+          "title": "Old MacDonald",
+          "confidence": 0.6
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "eine-kleine",
+      "title": "Eine kleine Nachtmusik (opening)",
+      "segment": "classical",
+      "variant": "bad",
+      "transpose_semitones": 5,
+      "drift_cents": 51.2,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 4.61,
+      "performed_notes": [
+        [
+          72.114,
+          0.352
+        ],
+        [
+          67.652,
+          0.249
+        ],
+        [
+          71.473,
+          0.215
+        ],
+        [
+          66.76,
+          0.193
+        ],
+        [
+          72.761,
+          0.21
+        ],
+        [
+          75.554,
+          0.371
+        ],
+        [
+          79.216,
+          0.727
+        ],
+        [
+          77.382,
+          0.376
+        ],
+        [
+          74.045,
+          0.142
+        ],
+        [
+          77.555,
+          0.122
+        ],
+        [
+          74.433,
+          0.174
+        ],
+        [
+          77.422,
+          0.149
+        ],
+        [
+          71.811,
+          0.382
+        ],
+        [
+          74.894,
+          0.801
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "eine-kleine",
+          "title": "Eine kleine Nachtmusik (opening)",
+          "confidence": 0.81
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.601
+        },
+        {
+          "id": "brahms-lullaby",
+          "title": "Brahms' Lullaby",
+          "confidence": 0.599
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.589
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.585
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "ae-dil-hai-mushkil",
+      "title": "Ae Dil Hai Mushkil (title)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": 0,
+      "drift_cents": -58.9,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 7.75,
+      "performed_notes": [
+        [
+          69.167,
+          0.287
+        ],
+        [
+          66.379,
+          0.428
+        ],
+        [
+          64.935,
+          0.592
+        ],
+        [
+          66.66,
+          1.105
+        ],
+        [
+          68.882,
+          0.45
+        ],
+        [
+          70.179,
+          0.496
+        ],
+        [
+          66.451,
+          0.282
+        ],
+        [
+          63.145,
+          0.899
+        ],
+        [
+          61.032,
+          0.484
+        ],
+        [
+          63.646,
+          0.468
+        ],
+        [
+          66.343,
+          0.535
+        ],
+        [
+          63.756,
+          0.477
+        ],
+        [
+          61.646,
+          1.1
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "ae-dil-hai-mushkil",
+          "title": "Ae Dil Hai Mushkil (title)",
+          "confidence": 0.68
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.672
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.668
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.644
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.643
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "row-row",
+      "title": "Row Row Row Your Boat",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": -5,
+      "drift_cents": -60.0,
+      "dropped_notes": 4,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 3,
+      "excerpt_mode": "random",
+      "duration_s": 2.84,
+      "performed_notes": [
+        [
+          56.956,
+          0.205
+        ],
+        [
+          56.576,
+          0.231
+        ],
+        [
+          59.007,
+          0.24
+        ],
+        [
+          60.388,
+          0.221
+        ],
+        [
+          61.495,
+          0.817
+        ],
+        [
+          66.68,
+          0.148
+        ],
+        [
+          61.037,
+          0.172
+        ],
+        [
+          61.446,
+          0.226
+        ],
+        [
+          61.227,
+          0.22
+        ],
+        [
+          57.997,
+          0.208
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "row-row",
+          "title": "Row Row Row Your Boat",
+          "confidence": 0.718
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.631
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.625
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.608
+        },
+        {
+          "id": "minuet-in-g",
+          "title": "Minuet in G (Petzold)",
+          "confidence": 0.607
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "tujhe-dekha-to",
+      "title": "Tujhe Dekha To (DDLJ)",
+      "segment": "bollywood",
+      "variant": "offkey",
+      "transpose_semitones": -1,
+      "drift_cents": 20.4,
+      "dropped_notes": 0,
+      "key_shift_at_note": 7,
+      "key_shift_semitones": 1,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 8.96,
+      "performed_notes": [
+        [
+          66.326,
+          0.522
+        ],
+        [
+          67.711,
+          0.582
+        ],
+        [
+          70.388,
+          1.014
+        ],
+        [
+          69.895,
+          0.558
+        ],
+        [
+          67.865,
+          0.568
+        ],
+        [
+          65.835,
+          0.508
+        ],
+        [
+          68.304,
+          0.981
+        ],
+        [
+          67.335,
+          0.539
+        ],
+        [
+          68.946,
+          0.517
+        ],
+        [
+          70.808,
+          0.528
+        ],
+        [
+          74.213,
+          0.533
+        ],
+        [
+          70.642,
+          0.565
+        ],
+        [
+          69.319,
+          0.315
+        ],
+        [
+          67.029,
+          1.079
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "tujhe-dekha-to",
+          "title": "Tujhe Dekha To (DDLJ)",
+          "confidence": 0.927
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.712
+        },
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.689
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.684
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.671
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "tum-hi-ho",
+      "title": "Tum Hi Ho (Aashiqui 2)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": -5,
+      "drift_cents": -16.7,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 8.0,
+      "performed_notes": [
+        [
+          58.989,
+          0.438
+        ],
+        [
+          62.209,
+          0.443
+        ],
+        [
+          64.04,
+          0.88
+        ],
+        [
+          62.065,
+          0.422
+        ],
+        [
+          59.103,
+          0.427
+        ],
+        [
+          56.73,
+          0.435
+        ],
+        [
+          58.94,
+          0.865
+        ],
+        [
+          58.868,
+          0.447
+        ],
+        [
+          61.979,
+          0.44
+        ],
+        [
+          63.7,
+          0.846
+        ],
+        [
+          65.919,
+          0.429
+        ],
+        [
+          63.782,
+          0.448
+        ],
+        [
+          61.952,
+          0.443
+        ],
+        [
+          63.78,
+          0.891
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.988
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.826
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.759
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.718
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.697
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "happy-birthday",
+      "title": "Happy Birthday",
+      "segment": "pop",
+      "variant": "offkey",
+      "transpose_semitones": 4,
+      "drift_cents": 46.5,
+      "dropped_notes": 0,
+      "key_shift_at_note": 6,
+      "key_shift_semitones": -1,
+      "excerpt_notes": 13,
+      "excerpt_start": 10,
+      "excerpt_mode": "random",
+      "duration_s": 6.63,
+      "performed_notes": [
+        [
+          73.17,
+          0.292
+        ],
+        [
+          71.496,
+          0.997
+        ],
+        [
+          65.425,
+          0.252
+        ],
+        [
+          66.586,
+          0.265
+        ],
+        [
+          78.39,
+          0.5
+        ],
+        [
+          75.27,
+          0.591
+        ],
+        [
+          69.945,
+          0.576
+        ],
+        [
+          69.279,
+          0.47
+        ],
+        [
+          66.749,
+          1.091
+        ],
+        [
+          75.397,
+          0.176
+        ],
+        [
+          75.691,
+          0.26
+        ],
+        [
+          74.677,
+          0.513
+        ],
+        [
+          70.583,
+          0.5
+        ]
+      ],
+      "extracted_notes": 13,
+      "top5": [
+        {
+          "id": "happy-birthday",
+          "title": "Happy Birthday",
+          "confidence": 0.716
+        },
+        {
+          "id": "twinkle",
+          "title": "Twinkle Twinkle Little Star",
+          "confidence": 0.563
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.56
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.554
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.551
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "kal-ho-naa-ho",
+      "title": "Kal Ho Naa Ho (title)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 1,
+      "drift_cents": -17.1,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 8.31,
+      "performed_notes": [
+        [
+          68.034,
+          0.454
+        ],
+        [
+          70.075,
+          0.463
+        ],
+        [
+          71.947,
+          0.911
+        ],
+        [
+          70.116,
+          0.457
+        ],
+        [
+          68.123,
+          0.456
+        ],
+        [
+          64.861,
+          0.457
+        ],
+        [
+          62.73,
+          0.881
+        ],
+        [
+          64.808,
+          0.447
+        ],
+        [
+          67.98,
+          0.461
+        ],
+        [
+          69.971,
+          0.896
+        ],
+        [
+          71.91,
+          0.461
+        ],
+        [
+          70.035,
+          0.449
+        ],
+        [
+          67.829,
+          0.459
+        ],
+        [
+          69.963,
+          0.904
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.995
+        },
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.842
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.718
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.708
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.706
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "brahms-lullaby",
+      "title": "Brahms' Lullaby",
+      "segment": "classical",
+      "variant": "good",
+      "transpose_semitones": -3,
+      "drift_cents": -8.6,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 9.29,
+      "performed_notes": [
+        [
+          60.953,
+          0.539
+        ],
+        [
+          64.19,
+          0.527
+        ],
+        [
+          64.046,
+          1.113
+        ],
+        [
+          60.9,
+          0.542
+        ],
+        [
+          64.134,
+          0.565
+        ],
+        [
+          63.953,
+          1.054
+        ],
+        [
+          60.847,
+          0.543
+        ],
+        [
+          63.888,
+          0.524
+        ],
+        [
+          69.165,
+          0.538
+        ],
+        [
+          67.973,
+          0.53
+        ],
+        [
+          65.896,
+          0.541
+        ],
+        [
+          63.875,
+          0.52
+        ],
+        [
+          65.808,
+          0.558
+        ],
+        [
+          67.793,
+          1.044
+        ]
+      ],
+      "extracted_notes": 12,
+      "top5": [
+        {
+          "id": "brahms-lullaby",
+          "title": "Brahms' Lullaby",
+          "confidence": 0.993
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.69
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.662
+        },
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.649
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.645
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "silent-night",
+      "title": "Silent Night",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": 0,
+      "drift_cents": -12.0,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 12,
+      "excerpt_start": 1,
+      "excerpt_mode": "random",
+      "duration_s": 8.99,
+      "performed_notes": [
+        [
+          69.101,
+          0.157
+        ],
+        [
+          67.253,
+          0.42
+        ],
+        [
+          63.774,
+          1.407
+        ],
+        [
+          67.06,
+          0.738
+        ],
+        [
+          68.593,
+          0.241
+        ],
+        [
+          67.249,
+          0.457
+        ],
+        [
+          63.933,
+          1.459
+        ],
+        [
+          73.411,
+          0.984
+        ],
+        [
+          74.136,
+          0.4
+        ],
+        [
+          70.881,
+          1.292
+        ],
+        [
+          72.352,
+          0.901
+        ],
+        [
+          70.467,
+          0.385
+        ]
+      ],
+      "extracted_notes": 12,
+      "top5": [
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.748
+        },
+        {
+          "id": "kuch-kuch-hota-hai",
+          "title": "Kuch Kuch Hota Hai (title)",
+          "confidence": 0.643
+        },
+        {
+          "id": "hot-cross-buns",
+          "title": "Hot Cross Buns",
+          "confidence": 0.623
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.614
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.613
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "kal-ho-naa-ho",
+      "title": "Kal Ho Naa Ho (title)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 3,
+      "drift_cents": 18.9,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 10.11,
+      "performed_notes": [
+        [
+          69.933,
+          0.544
+        ],
+        [
+          72.102,
+          0.563
+        ],
+        [
+          74.073,
+          1.15
+        ],
+        [
+          72.063,
+          0.566
+        ],
+        [
+          70.09,
+          0.558
+        ],
+        [
+          67.003,
+          0.548
+        ],
+        [
+          65.242,
+          1.117
+        ],
+        [
+          67.132,
+          0.546
+        ],
+        [
+          70.056,
+          0.537
+        ],
+        [
+          72.102,
+          1.115
+        ],
+        [
+          74.078,
+          0.56
+        ],
+        [
+          72.204,
+          0.556
+        ],
+        [
+          70.181,
+          0.54
+        ],
+        [
+          72.175,
+          1.06
+        ]
+      ],
+      "extracted_notes": 14,
+      "top5": [
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.993
+        },
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.84
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.716
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.708
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.705
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "oh-susanna",
+      "title": "Oh! Susanna",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": 1,
+      "drift_cents": -69.5,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 3,
+      "excerpt_mode": "random",
+      "duration_s": 5.27,
+      "performed_notes": [
+        [
+          68.05,
+          0.358
+        ],
+        [
+          68.224,
+          0.294
+        ],
+        [
+          69.944,
+          0.264
+        ],
+        [
+          67.609,
+          0.454
+        ],
+        [
+          65.469,
+          0.515
+        ],
+        [
+          61.428,
+          0.298
+        ],
+        [
+          62.447,
+          0.278
+        ],
+        [
+          64.237,
+          0.518
+        ],
+        [
+          64.381,
+          0.241
+        ],
+        [
+          61.996,
+          0.25
+        ],
+        [
+          60.294,
+          0.76
+        ],
+        [
+          60.977,
+          0.284
+        ],
+        [
+          62.295,
+          0.203
+        ],
+        [
+          68.078,
+          0.398
+        ]
+      ],
+      "extracted_notes": 12,
+      "top5": [
+        {
+          "id": "oh-susanna",
+          "title": "Oh! Susanna",
+          "confidence": 0.778
+        },
+        {
+          "id": "dil-diyan-gallan",
+          "title": "Dil Diyan Gallan (Tiger Zinda Hai)",
+          "confidence": 0.631
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.612
+        },
+        {
+          "id": "gerua",
+          "title": "Gerua (Dilwale)",
+          "confidence": 0.609
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.605
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "greensleeves",
+      "title": "Greensleeves",
+      "segment": "folk",
+      "variant": "bad",
+      "transpose_semitones": -5,
+      "drift_cents": 61.0,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 2,
+      "excerpt_mode": "random",
+      "duration_s": 6.39,
+      "performed_notes": [
+        [
+          68.12,
+          0.166
+        ],
+        [
+          71.089,
+          0.227
+        ],
+        [
+          72.218,
+          0.394
+        ],
+        [
+          71.379,
+          0.459
+        ],
+        [
+          69.501,
+          0.823
+        ],
+        [
+          66.515,
+          0.376
+        ],
+        [
+          62.644,
+          0.446
+        ],
+        [
+          62.645,
+          0.435
+        ],
+        [
+          65.751,
+          0.396
+        ],
+        [
+          67.636,
+          0.872
+        ],
+        [
+          64.779,
+          0.463
+        ],
+        [
+          63.589,
+          0.245
+        ],
+        [
+          64.534,
+          0.402
+        ],
+        [
+          66.669,
+          0.533
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.711
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.71
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.694
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.679
+        },
+        {
+          "id": "william-tell",
+          "title": "William Tell Overture (finale)",
+          "confidence": 0.666
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "jai-ho",
+      "title": "Jai Ho (Slumdog Millionaire)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": -5,
+      "drift_cents": 17.0,
+      "dropped_notes": 3,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 6.46,
+      "performed_notes": [
+        [
+          64.19,
+          0.489
+        ],
+        [
+          66.127,
+          0.429
+        ],
+        [
+          66.679,
+          1.056
+        ],
+        [
+          66.64,
+          0.466
+        ],
+        [
+          63.95,
+          0.451
+        ],
+        [
+          63.944,
+          0.822
+        ],
+        [
+          58.6,
+          0.438
+        ],
+        [
+          64.212,
+          0.414
+        ],
+        [
+          67.014,
+          0.552
+        ],
+        [
+          64.195,
+          0.462
+        ],
+        [
+          58.28,
+          0.73
+        ]
+      ],
+      "extracted_notes": 9,
+      "top5": [
+        {
+          "id": "london-bridge",
+          "title": "London Bridge",
+          "confidence": 0.637
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.624
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.612
+        },
+        {
+          "id": "auld-lang-syne",
+          "title": "Auld Lang Syne",
+          "confidence": 0.595
+        },
+        {
+          "id": "hum-honge-kamyab",
+          "title": "Hum Honge Kamyab",
+          "confidence": 0.588
+        }
+      ],
+      "top1_hit": false,
+      "top5_hit": false
+    },
+    {
+      "song_id": "jana-gana-mana",
+      "title": "Jana Gana Mana (national anthem)",
+      "segment": "bollywood",
+      "variant": "good",
+      "transpose_semitones": 3,
+      "drift_cents": 11.0,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 15,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 8.82,
+      "performed_notes": [
+        [
+          63.049,
+          0.481
+        ],
+        [
+          62.823,
+          0.485
+        ],
+        [
+          63.048,
+          0.489
+        ],
+        [
+          64.94,
+          0.469
+        ],
+        [
+          66.971,
+          1.001
+        ],
+        [
+          67.235,
+          0.494
+        ],
+        [
+          67.16,
+          0.467
+        ],
+        [
+          68.153,
+          0.494
+        ],
+        [
+          69.959,
+          0.965
+        ],
+        [
+          69.874,
+          0.469
+        ],
+        [
+          72.074,
+          0.488
+        ],
+        [
+          70.168,
+          0.466
+        ],
+        [
+          68.047,
+          0.475
+        ],
+        [
+          67.172,
+          0.485
+        ],
+        [
+          65.048,
+          0.935
+        ]
+      ],
+      "extracted_notes": 10,
+      "top5": [
+        {
+          "id": "jana-gana-mana",
+          "title": "Jana Gana Mana (national anthem)",
+          "confidence": 0.993
+        },
+        {
+          "id": "deck-the-halls",
+          "title": "Deck the Halls",
+          "confidence": 0.708
+        },
+        {
+          "id": "london-bridge",
+          "title": "London Bridge",
+          "confidence": 0.706
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.7
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.699
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "amazing-grace",
+      "title": "Amazing Grace",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": -5,
+      "drift_cents": 3.6,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 16,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 9.81,
+      "performed_notes": [
+        [
+          57.077,
+          0.446
+        ],
+        [
+          62.049,
+          0.871
+        ],
+        [
+          66.023,
+          0.232
+        ],
+        [
+          62.034,
+          0.207
+        ],
+        [
+          66.251,
+          0.88
+        ],
+        [
+          63.935,
+          0.446
+        ],
+        [
+          61.935,
+          0.884
+        ],
+        [
+          59.207,
+          0.463
+        ],
+        [
+          56.837,
+          0.882
+        ],
+        [
+          57.009,
+          0.454
+        ],
+        [
+          62.009,
+          0.865
+        ],
+        [
+          65.967,
+          0.226
+        ],
+        [
+          62.09,
+          0.224
+        ],
+        [
+          65.843,
+          0.847
+        ],
+        [
+          63.957,
+          0.442
+        ],
+        [
+          69.17,
+          1.297
+        ]
+      ],
+      "extracted_notes": 15,
+      "top5": [
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.992
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.589
+        },
+        {
+          "id": "eine-kleine",
+          "title": "Eine kleine Nachtmusik (opening)",
+          "confidence": 0.576
+        },
+        {
+          "id": "auld-lang-syne",
+          "title": "Auld Lang Syne",
+          "confidence": 0.573
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.566
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "william-tell",
+      "title": "William Tell Overture (finale)",
+      "segment": "classical",
+      "variant": "good",
+      "transpose_semitones": 2,
+      "drift_cents": 7.3,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 4.3,
+      "performed_notes": [
+        [
+          66.137,
+          0.266
+        ],
+        [
+          68.943,
+          0.26
+        ],
+        [
+          74.076,
+          0.263
+        ],
+        [
+          74.082,
+          0.261
+        ],
+        [
+          73.862,
+          0.245
+        ],
+        [
+          73.065,
+          0.259
+        ],
+        [
+          71.063,
+          0.255
+        ],
+        [
+          68.88,
+          0.258
+        ],
+        [
+          66.079,
+          0.273
+        ],
+        [
+          69.12,
+          0.249
+        ],
+        [
+          71.071,
+          0.269
+        ],
+        [
+          72.92,
+          0.253
+        ],
+        [
+          74.228,
+          0.51
+        ],
+        [
+          74.176,
+          0.529
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "william-tell",
+          "title": "William Tell Overture (finale)",
+          "confidence": 0.984
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.689
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.682
+        },
+        {
+          "id": "brahms-lullaby",
+          "title": "Brahms' Lullaby",
+          "confidence": 0.676
+        },
+        {
+          "id": "greensleeves",
+          "title": "Greensleeves",
+          "confidence": 0.661
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "tum-hi-ho",
+      "title": "Tum Hi Ho (Aashiqui 2)",
+      "segment": "bollywood",
+      "variant": "bad",
+      "transpose_semitones": 0,
+      "drift_cents": -18.9,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 7.59,
+      "performed_notes": [
+        [
+          64.587,
+          0.548
+        ],
+        [
+          68.938,
+          1.009
+        ],
+        [
+          66.674,
+          0.448
+        ],
+        [
+          63.088,
+          0.382
+        ],
+        [
+          61.26,
+          0.508
+        ],
+        [
+          64.346,
+          0.964
+        ],
+        [
+          64.394,
+          0.368
+        ],
+        [
+          67.735,
+          0.452
+        ],
+        [
+          69.492,
+          0.478
+        ],
+        [
+          70.755,
+          0.437
+        ],
+        [
+          69.1,
+          0.511
+        ],
+        [
+          66.742,
+          0.455
+        ],
+        [
+          68.901,
+          0.877
+        ]
+      ],
+      "extracted_notes": 11,
+      "top5": [
+        {
+          "id": "tum-hi-ho",
+          "title": "Tum Hi Ho (Aashiqui 2)",
+          "confidence": 0.712
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.669
+        },
+        {
+          "id": "kal-ho-naa-ho",
+          "title": "Kal Ho Naa Ho (title)",
+          "confidence": 0.668
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.663
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.661
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "shave-haircut",
+      "title": "Shave and a Haircut",
+      "segment": "pop",
+      "variant": "offkey",
+      "transpose_semitones": 2,
+      "drift_cents": -27.0,
+      "dropped_notes": 0,
+      "key_shift_at_note": 2,
+      "key_shift_semitones": -1,
+      "excerpt_notes": 7,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 3.77,
+      "performed_notes": [
+        [
+          62.124,
+          0.472
+        ],
+        [
+          57.624,
+          0.467
+        ],
+        [
+          55.769,
+          0.18
+        ],
+        [
+          57.521,
+          0.17
+        ],
+        [
+          55.743,
+          0.907
+        ],
+        [
+          59.742,
+          0.447
+        ],
+        [
+          60.711,
+          0.977
+        ]
+      ],
+      "extracted_notes": 5,
+      "top5": [
+        {
+          "id": "shave-haircut",
+          "title": "Shave and a Haircut",
+          "confidence": 0.722
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.684
+        },
+        {
+          "id": "chaiyya-chaiyya",
+          "title": "Chaiyya Chaiyya (Dil Se)",
+          "confidence": 0.658
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.644
+        },
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.636
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "mary-lamb",
+      "title": "Mary Had a Little Lamb",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": 4,
+      "drift_cents": 44.3,
+      "dropped_notes": 2,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 10,
+      "excerpt_start": 16,
+      "excerpt_mode": "random",
+      "duration_s": 4.77,
+      "performed_notes": [
+        [
+          66.263,
+          0.438
+        ],
+        [
+          67.287,
+          0.465
+        ],
+        [
+          68.035,
+          0.562
+        ],
+        [
+          68.455,
+          0.504
+        ],
+        [
+          65.737,
+          0.514
+        ],
+        [
+          69.81,
+          0.559
+        ],
+        [
+          66.086,
+          0.545
+        ],
+        [
+          64.965,
+          1.03
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "mary-lamb",
+          "title": "Mary Had a Little Lamb",
+          "confidence": 0.656
+        },
+        {
+          "id": "tujhe-dekha-to",
+          "title": "Tujhe Dekha To (DDLJ)",
+          "confidence": 0.647
+        },
+        {
+          "id": "happy-birthday",
+          "title": "Happy Birthday",
+          "confidence": 0.639
+        },
+        {
+          "id": "ode-to-joy",
+          "title": "Ode to Joy (Beethoven 9)",
+          "confidence": 0.638
+        },
+        {
+          "id": "jai-ho",
+          "title": "Jai Ho (Slumdog Millionaire)",
+          "confidence": 0.638
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "old-macdonald",
+      "title": "Old MacDonald",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": -4,
+      "drift_cents": -61.9,
+      "dropped_notes": 1,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 12,
+      "excerpt_start": 4,
+      "excerpt_mode": "random",
+      "duration_s": 6.37,
+      "performed_notes": [
+        [
+          59.53,
+          0.527
+        ],
+        [
+          60.891,
+          0.455
+        ],
+        [
+          57.467,
+          0.832
+        ],
+        [
+          67.13,
+          0.536
+        ],
+        [
+          67.07,
+          0.306
+        ],
+        [
+          64.071,
+          0.546
+        ],
+        [
+          63.139,
+          1.141
+        ],
+        [
+          57.615,
+          0.517
+        ],
+        [
+          61.438,
+          0.436
+        ],
+        [
+          63.32,
+          0.43
+        ],
+        [
+          63.153,
+          0.493
+        ]
+      ],
+      "extracted_notes": 7,
+      "top5": [
+        {
+          "id": "old-macdonald",
+          "title": "Old MacDonald",
+          "confidence": 0.727
+        },
+        {
+          "id": "silent-night",
+          "title": "Silent Night",
+          "confidence": 0.641
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.597
+        },
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.57
+        },
+        {
+          "id": "auld-lang-syne",
+          "title": "Auld Lang Syne",
+          "confidence": 0.569
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "amazing-grace",
+      "title": "Amazing Grace",
+      "segment": "pop",
+      "variant": "bad",
+      "transpose_semitones": -5,
+      "drift_cents": 65.6,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 16,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 10.58,
+      "performed_notes": [
+        [
+          56.961,
+          0.554
+        ],
+        [
+          61.329,
+          1.178
+        ],
+        [
+          66.795,
+          0.26
+        ],
+        [
+          62.434,
+          0.243
+        ],
+        [
+          66.126,
+          0.958
+        ],
+        [
+          64.466,
+          0.545
+        ],
+        [
+          61.725,
+          0.625
+        ],
+        [
+          60.366,
+          0.43
+        ],
+        [
+          58.112,
+          1.077
+        ],
+        [
+          57.965,
+          0.238
+        ],
+        [
+          62.19,
+          0.711
+        ],
+        [
+          66.629,
+          0.256
+        ],
+        [
+          62.622,
+          0.3
+        ],
+        [
+          66.892,
+          1.067
+        ],
+        [
+          63.888,
+          0.439
+        ],
+        [
+          69.383,
+          1.551
+        ]
+      ],
+      "extracted_notes": 15,
+      "top5": [
+        {
+          "id": "amazing-grace",
+          "title": "Amazing Grace",
+          "confidence": 0.803
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.561
+        },
+        {
+          "id": "when-the-saints",
+          "title": "When the Saints Go Marching In",
+          "confidence": 0.558
+        },
+        {
+          "id": "pehla-nasha",
+          "title": "Pehla Nasha (Jo Jeeta Wohi Sikandar)",
+          "confidence": 0.557
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.557
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    },
+    {
+      "song_id": "old-macdonald",
+      "title": "Old MacDonald",
+      "segment": "pop",
+      "variant": "good",
+      "transpose_semitones": -4,
+      "drift_cents": 0.2,
+      "dropped_notes": 0,
+      "key_shift_at_note": null,
+      "key_shift_semitones": 0,
+      "excerpt_notes": 14,
+      "excerpt_start": 0,
+      "excerpt_mode": "random",
+      "duration_s": 8.65,
+      "performed_notes": [
+        [
+          63.095,
+          0.523
+        ],
+        [
+          63.084,
+          0.503
+        ],
+        [
+          63.115,
+          0.51
+        ],
+        [
+          58.069,
+          0.536
+        ],
+        [
+          60.033,
+          0.515
+        ],
+        [
+          59.974,
+          0.523
+        ],
+        [
+          58.066,
+          1.13
+        ],
+        [
+          67.191,
+          0.535
+        ],
+        [
+          67.164,
+          0.559
+        ],
+        [
+          64.905,
+          0.545
+        ],
+        [
+          64.758,
+          0.54
+        ],
+        [
+          63.199,
+          1.029
+        ],
+        [
+          58.024,
+          0.506
+        ],
+        [
+          62.899,
+          0.545
+        ]
+      ],
+      "extracted_notes": 9,
+      "top5": [
+        {
+          "id": "old-macdonald",
+          "title": "Old MacDonald",
+          "confidence": 0.957
+        },
+        {
+          "id": "happy-birthday",
+          "title": "Happy Birthday",
+          "confidence": 0.647
+        },
+        {
+          "id": "frere-jacques",
+          "title": "Frere Jacques",
+          "confidence": 0.618
+        },
+        {
+          "id": "scarborough-fair",
+          "title": "Scarborough Fair",
+          "confidence": 0.613
+        },
+        {
+          "id": "yankee-doodle",
+          "title": "Yankee Doodle",
+          "confidence": 0.59
+        }
+      ],
+      "top1_hit": true,
+      "top5_hit": true
+    }
+  ]
+}

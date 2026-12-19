@@ -16,7 +16,8 @@ from humto.hook import find_hook
 from humto.match import (Matcher, OCTAVE_COST, _RefArrays, _align_cost_np,
                          _align_costs_batched, _collapse, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
-from humto.midi import extract_melody, read_midi, write_midi
+from humto.midi import (MidiFile, MidiNote, extract_candidates,
+                        extract_melody, parse_midi, read_midi, write_midi)
 from humto.pitch import Note, extract_notes
 from humto.synth import SR, synthesize_hum
 
@@ -281,6 +282,59 @@ class TestMidi(unittest.TestCase):
             write_midi(path, melody)
             mf = read_midi(path)
         self.assertEqual(extract_melody(mf), melody)
+
+    def test_named_melody_track_beats_dense_accompaniment(self):
+        # Regression (2026-12-19): the old densest-track heuristic picked
+        # piano/guitar accompaniment over the named MELODY track 90% of
+        # the time. A sparse monophonic vocal line must win.
+        notes = []
+        # Track 0 "Piano": dense polyphonic chords, many singable notes.
+        for i in range(200):
+            for p in (60, 64, 67):
+                notes.append(MidiNote(i * 240, i * 240 + 240, p, 0, 0))
+        # Track 1 "MELODY": sparse stepwise vocal line.
+        vocal = [72, 74, 76, 74, 72, 69, 72, 74, 76, 79, 76, 74, 72, 72]
+        for i, p in enumerate(vocal):
+            notes.append(MidiNote(i * 960, i * 960 + 960, p, 1, 1))
+        mf = MidiFile(ticks_per_beat=480, notes=notes, n_tracks=2,
+                      track_names={0: "Piano", 1: "MELODY"},
+                      programs={(0, 0): 0, (1, 1): 53})
+        candidates = extract_candidates(mf)
+        self.assertEqual(candidates[0].track, 1)
+        self.assertEqual([p for p, _ in extract_melody(mf)], vocal)
+
+    def test_unnamed_monophonic_line_beats_polyphonic_accompaniment(self):
+        notes = []
+        for i in range(200):  # unnamed arpeggio/chord track
+            for p in (55, 62, 67, 71):
+                notes.append(MidiNote(i * 240, i * 240 + 240, p, 0, 0))
+        line = [69, 71, 72, 71, 69, 67, 69, 71, 72, 74, 72, 71, 69, 69]
+        for i, p in enumerate(line):
+            notes.append(MidiNote(i * 960, i * 960 + 960, p, 1, 1))
+        mf = MidiFile(ticks_per_beat=480, notes=notes, n_tracks=2)
+        self.assertEqual(extract_candidates(mf)[0].track, 1)
+
+    def test_parse_captures_track_name_and_program(self):
+        import struct
+        def varlen(v):
+            out = [v & 0x7F]
+            v >>= 7
+            while v:
+                out.append((v & 0x7F) | 0x80)
+                v >>= 7
+            return bytes(reversed(out))
+        name = b"MELODY"
+        events = (varlen(0) + b"\xff\x03" + varlen(len(name)) + name
+                  + varlen(0) + bytes([0xC0, 53])
+                  + varlen(0) + bytes([0x90, 72, 90])
+                  + varlen(480) + bytes([0x80, 72, 0])
+                  + varlen(0) + b"\xff\x2f\x00")
+        data = (b"MThd" + struct.pack(">IHHH", 6, 1, 1, 480)
+                + b"MTrk" + struct.pack(">I", len(events)) + events)
+        mf = parse_midi(data)
+        self.assertEqual(mf.track_names, {0: "MELODY"})
+        self.assertEqual(mf.programs, {(0, 0): 53})
+        self.assertEqual(len(mf.notes), 1)
 
 
 class TestCatalog(unittest.TestCase):

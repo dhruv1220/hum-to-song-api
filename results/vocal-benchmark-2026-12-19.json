@@ -1,0 +1,1968 @@
+{
+ "stats": {
+  "old": [
+   13,
+   16,
+   150
+  ],
+  "new": [
+   61,
+   75,
+   150
+  ]
+ },
+ "rows": [
+  {
+   "song_id": "brooks-garth--ain-t-goin-down-til-the-sun-comes-up-2",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "ace-of-base--the-sign-2",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-corrs--the-right-time",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "laura-pausini--la-solitudine",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--nowhere-man",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "genesis--broadway-melody-of-1974",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "crosby-stills-nash-young--marrakesh-express",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "antonello-venditti--prendilo-tu-questo-frutto-amaro",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "mariah-carey--vision-of-love",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "olivia-newton-john--you-re-the-one-that-i-want",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "eurythmics--sisters-are-doing-it-for-themselves",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "debby-boone--you-light-up-my-life",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-cure--hot-hot-hot",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "brassens-georges--rien-a-jeter",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "guess-who--shakin-all-over",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--sun-king",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--three-cool-cats",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "c-est-tout--ole-in-the-usa",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "rush--losing-it",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "sinatra--yes-sir-that-s-my-baby",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "quarterflash--harden-my-heart",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "hot-chocolate--no-doubt-about-it",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--hello-little-girl",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "metallica--through-the-never",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-brown-james--i-got-you-i-feel-good",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--lucy-in-the-sky-with-diamonds-1",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "simon-garfunkel--the-sound-of-silence",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "stephen-bishop--on-and-on",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "nirvana--very-ape",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "ike-tina-turner--proud-mary",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "images--maitresse",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "bee-gees--to-love-somebody",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "the-pointer-sisters--yes-we-can-can",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "yes--our-song",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "kenny-loggins--footloose-1",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "bon-jovi--this-ain-t-a-love-song",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "madonna--die-another-day",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "bruce-hornsby--the-long-race",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "michael-george--jesus-to-a-child",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    true
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "rush--bastille-day",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "sinatra--i-get-a-kick-out-of-you-1",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "rush--witch-hunt",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "checker-chubby--let-s-twist-again-4",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--reminiscing",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "die-arzte--schrei-nach-liebe",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "nick-gilder--hot-child-in-the-city-1",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--memphis-tennessee",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "britney-spears--lucky",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "celine-dion--power-of-love-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "green-day--prosthetic-head",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "vaughn--blue-tango",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "andre-brasseur--early-bird-satellite",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "helen-reddy--i-am-woman-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "bee-gees--i-ve-gotta-get-a-message-to-you",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "mariah-carey--to-be-around-you",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-doobie-brothers--china-grove",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "genesis--paperlate",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "sandie-shaw--those-were-the-days",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "kiss--god-of-thunder",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "barbra-streisand--evergreen-1",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "jose-feliciano--feliz-navidad",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-moody-blues--the-story-in-your-eyes-1",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-righteous-brothers--unchained-melody-6",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "europe--trance-europe-express-thomas-heckmann-s-exit-100-remix",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "ub40--groovin",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "wham--everything-she-wants",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-dave-clark-five--any-way-you-want-it",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "dirotta-su-cuba--liberi-di-liberi-da-1",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "mariah-carey--honey-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-four-seasons--will-you-still-love-me-tomorrow",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "zz-top--sharp-dressed-man",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "mariah-carey--open-arms",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "lisa-loeb--stay-i-missed-you",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "paul-mccartney--jet",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "blood-sweat-tears--go-down-gamblin",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-alan-parsons-project--mammagamma",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "oldfield-mike--innocent",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "mariah-carey--music-box",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-animals--we-gotta-get-out-of-this-place",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "stewart-rod--it-takes-two-1",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "madonna--human-nature",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "jann-arden--insensitive",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "depeche-mode--personal-jesus",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "barbra-streisand--i-ve-never-been-in-love-before",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "madonna--rain-3",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "kiss--shock-me",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--lovely-rita-1",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "abba--hole-in-your-soul",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--bad-boy",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "steely-dan--hey-nineteen",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "gary-lewis--everybody-loves-a-clown",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "weezer--undone",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "u96--club-bizarre",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    true
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "ace-of-base--don-t-turn-around-1",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "nat-king-cole--i-understand",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "jody-reynolds--endless-sleep",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "u2--gone",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "whitney-houston--saving-all-my-love-for-you-3",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "a-ha--take-on-me-2",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "roxette--the-big-l",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "elvis-presley--kiss-me-quick-1",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "red-hot-chili-peppers--pea",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "domino-fats--hello-josephine",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "kiss--detroit-rock-city",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "prince--sign-o-the-times-1",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "john-elton--goodby-yellow-brick-road-1",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "bruce-hornsby--the-way-it-is-3",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "paul-de-leeuw--ik-heb-een-euromast",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "wonder-stevie--i-just-called-to-say-i-love-you-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "marley-bob--waiting-in-vain",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "scooter--back-in-the-u-k",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "mariah-carey--and-you-don-t-remember",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "cyndi-lauper--true-colors",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "randy-crawford--one-day-i-ll-fly-away-4",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "elliot--make-your-own-kind-of-music",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--i-m-happy-just-to-dance-with-you",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-four-seasons--ronnie",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "broadway--les-miz-medley-castle-on-a-cloud-little-people",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "metallica--wherever-i-may-roam-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "2-unlimited--no-one",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "billy-joel--the-longest-time",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--eight-days-a-week-5",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "led-zeppelin--four-sticks",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "carl-douglas--kung-fu-fighting",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "brassens-georges--le-mouton-de-panurge",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "john-elton--a-word-in-spanish",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "soundgarden--i-awake",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    true,
+    true
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beach-boys--good-vibrations-2",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "bee-gees--run-to-me",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "queen--radio-ga-ga",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--the-long-and-winding-road-1",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "doris-day--que-sera-sera-1",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--a-day-in-the-life-2",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "bauer--de-regenboog",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "gordon--we-ve-got-the-power-now-is-the-time",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "electric-light-orchestra--mr-blue-sky",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "depeche-mode--boys-say-go",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "queen--we-are-the-champions-4",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "taja-sevelle--take-me-for-a-ride",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--link-track-save-the-last-dance-for-me-1",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "bon-jovi--bad-medicine",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beatles--i-want-to-hold-your-hand-3",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "amos-tori--cornflake-girl-1",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "garbage--the-world-is-not-enough",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "crystal-waters--100-pure-love",
+   "variant": "offkey",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "the-beach-boys--surfin-safari",
+   "variant": "good",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "kiss--hard-luck-woman",
+   "variant": "good",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    true,
+    true
+   ]
+  },
+  {
+   "song_id": "billy-preston--you-are-so-beautiful",
+   "variant": "bad",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    false
+   ]
+  },
+  {
+   "song_id": "the-beatles--fixing-a-hole",
+   "variant": "bad",
+   "excerpt": "hook",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  },
+  {
+   "song_id": "ace-of-base--the-sign-5",
+   "variant": "offkey",
+   "excerpt": "random",
+   "old": [
+    false,
+    false
+   ],
+   "new": [
+    false,
+    true
+   ]
+  }
+ ],
+ "old_size": 3666,
+ "new_size": 12687
+}

@@ -1,0 +1,366 @@
+{
+ "stats": {
+  "files": 3444,
+  "old_plausible": 925,
+  "new_any_plausible": 3285,
+  "new_top_plausible": 3098,
+  "named_files": 1044,
+  "old_matches_named": 99,
+  "new_top_matches_named": 1014,
+  "new_plausible_matches_named": 978,
+  "named_with_plausible": 1040,
+  "no_candidates": 5,
+  "parse_errors": 8
+ },
+ "miss_examples": [
+  {
+   "file": "Enigma/Return to Innocence.2.mid",
+   "new_top": [
+    3,
+    "CHOIR AAHS",
+    52,
+    12.1
+   ],
+   "named": {
+    "7": "BASS&LEAD"
+   },
+   "named_scores": [
+    [
+     7,
+     "BASS&LEAD",
+     9.1,
+     685
+    ]
+   ]
+  },
+  {
+   "file": "David Bowie/This Is Not America.mid",
+   "new_top": [
+    7,
+    "http://www.savannahdigital.com",
+    78,
+    10.1
+   ],
+   "named": {
+    "2": "Theme from The Falcon & The Sn"
+   },
+   "named_scores": [
+    [
+     2,
+     "Theme from The Falcon & The Sn",
+     8.9,
+     344
+    ]
+   ]
+  },
+  {
+   "file": "Stone Temple Pilots/Creep.mid",
+   "new_top": [
+    5,
+    "Weiland (Back Vox)",
+    48,
+    15.2
+   ],
+   "named": {
+    "4": "Weiland (Lead Vox)"
+   },
+   "named_scores": [
+    [
+     4,
+     "Weiland (Lead Vox)",
+     14.3,
+     410
+    ]
+   ]
+  },
+  {
+   "file": "Erasure/Man in the Moon.mid",
+   "new_top": [
+    3,
+    "Clarinet",
+    71,
+    10.7
+   ],
+   "named": {
+    "12": "Lead 8 (bass + lead)",
+    "13": "Lead 8 (bass + lead)",
+    "14": "Lead 1 (square)"
+   },
+   "named_scores": [
+    [
+     14,
+     "Lead 1 (square)",
+     10.4,
+     202
+    ],
+    [
+     12,
+     "Lead 8 (bass + lead)",
+     9.8,
+     177
+    ],
+    [
+     13,
+     "Lead 8 (bass + lead)",
+     -97.0,
+     3
+    ]
+   ]
+  },
+  {
+   "file": "The Ventures/Penetration.mid",
+   "new_top": [
+    7,
+    "Chorus",
+    52,
+    11.1
+   ],
+   "named": {
+    "1": "Lead",
+    "2": "Muted Lead"
+   },
+   "named_scores": [
+    [
+     2,
+     "Muted Lead",
+     10.8,
+     44
+    ],
+    [
+     1,
+     "Lead",
+     10.8,
+     202
+    ]
+   ]
+  },
+  {
+   "file": "Perplexer/Acid Folk.mid",
+   "new_top": [
+    5,
+    "SQUAREWAVE",
+    80,
+    9.5
+   ],
+   "named": {
+    "1": "BASS&LEAD",
+    "3": "MELODY"
+   },
+   "named_scores": [
+    [
+     3,
+     "MELODY",
+     4.5,
+     165
+    ],
+    [
+     1,
+     "BASS&LEAD",
+     0.0,
+     1081
+    ]
+   ]
+  },
+  {
+   "file": "Brooks Garth/Friends in Low Places.3.mid",
+   "new_top": [
+    20,
+    "FIDDLE",
+    110,
+    9.7
+   ],
+   "named": {
+    "18": "LEAD GUITAR"
+   },
+   "named_scores": [
+    [
+     18,
+     "LEAD GUITAR",
+     5.5,
+     149
+    ]
+   ]
+  },
+  {
+   "file": "Michael George/Careless Whisper.2.mid",
+   "new_top": [
+    3,
+    "Rhodes",
+    null,
+    10.1
+   ],
+   "named": {
+    "2": "Lead Piano"
+   },
+   "named_scores": [
+    [
+     2,
+     "Lead Piano",
+     5.6,
+     752
+    ]
+   ]
+  },
+  {
+   "file": "Genesis/Mama.2.mid",
+   "new_top": [
+    4,
+    "Wobbly Bit!",
+    81,
+    10.3
+   ],
+   "named": {
+    "3": "Lead Brass"
+   },
+   "named_scores": [
+    [
+     3,
+     "Lead Brass",
+     10.0,
+     341
+    ]
+   ]
+  },
+  {
+   "file": "Cher/Strong Enough.mid",
+   "new_top": [
+    20,
+    "lyrics",
+    0,
+    15.2
+   ],
+   "named": {
+    "8": "Lead Stgs"
+   },
+   "named_scores": [
+    [
+     8,
+     "Lead Stgs",
+     7.9,
+     351
+    ]
+   ]
+  },
+  {
+   "file": "Oasis/Cum on Feel the Noise.mid",
+   "new_top": [
+    4,
+    "Lyrics",
+    56,
+    16.3
+   ],
+   "named": {
+    "2": "Lead Guitar"
+   },
+   "named_scores": [
+    [
+     2,
+     "Lead Guitar",
+     10.3,
+     382
+    ]
+   ]
+  },
+  {
+   "file": "Queen/All God's People.2.mid",
+   "new_top": [
+    6,
+    "Back Vox",
+    52,
+    13.6
+   ],
+   "named": {
+    "1": "Lead Gtr"
+   },
+   "named_scores": [
+    [
+     1,
+     "Lead Gtr",
+     10.1,
+     241
+    ]
+   ]
+  },
+  {
+   "file": "Prince/Dolphin.mid",
+   "new_top": [
+    9,
+    "0+>",
+    52,
+    11.1
+   ],
+   "named": {
+    "11": "Lead Guitar 2",
+    "6": "Lead Guitar"
+   },
+   "named_scores": [
+    [
+     6,
+     "Lead Guitar",
+     10.2,
+     159
+    ],
+    [
+     11,
+     "Lead Guitar 2",
+     10.2,
+     159
+    ]
+   ]
+  },
+  {
+   "file": "The Beatles/Free as a Bird.4.mid",
+   "new_top": [
+    7,
+    "CHOIR AHS",
+    52,
+    9.8
+   ],
+   "named": {
+    "8": "VOICE OOH"
+   },
+   "named_scores": [
+    [
+     8,
+     "VOICE OOH",
+     -93.0,
+     7
+    ]
+   ]
+  },
+  {
+   "file": "The Beatles/I Feel Fine.1.mid",
+   "new_top": [
+    5,
+    "Voc Oohs 1",
+    53,
+    11.0
+   ],
+   "named": {
+    "2": "Rock Organ Lead",
+    "3": "Muted Gtr Lead 1",
+    "4": "Muted Gtr Lead 2"
+   },
+   "named_scores": [
+    [
+     2,
+     "Rock Organ Lead",
+     8.9,
+     206
+    ],
+    [
+     3,
+     "Muted Gtr Lead 1",
+     8.6,
+     524
+    ],
+    [
+     4,
+     "Muted Gtr Lead 2",
+     5.9,
+     562
+    ]
+   ]
+  }
+ ]
+}
