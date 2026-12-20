@@ -5,14 +5,14 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-19)
+## Status (2026-12-20)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
 comes before building the hosted `POST /v1/identify-hum` service.
 
 Proxy benchmark (50 synthesized hums with drift/jitter/dropped notes/
-off-key shifts, 43-song seed DB): **top-1 76%, top-5 78%**. See
+off-key shifts, 43-song seed DB): **top-1 78%, top-5 80%**. See
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
@@ -70,7 +70,18 @@ MELODY tracks, songs in both DBs, n=150) top-1/top-5 go
 distractors; fresh hook proxy on the new catalog is 52%/64%
 (n=100). The identical-500 pooled set is retired as a comparator —
 its queries came from the old, wrong references
-(`results/track-selection-2026-12-19.md`).
+(`results/track-selection-2026-12-19.md`). Session 9 (2026-12-20)
+decomposed the bad-hum failure: true excerpt notes score 95% top-1
+on bad-variant songs, performed notes quantized to semitones only
+30%, extracted notes 10% — quantization turns a 40-cent singing
+error into a full semitone interval error. The matcher now keeps
+fractional pitch (`cents_off`) through the DP with a continuous
+substitution cost (exact at integer deviations), and the gram
+pre-filter scores floor/ceil variants of ambiguous intervals:
+end-to-end vocal-line proxy ALL top-1/top-5 40.7/50.0% ->
+42.0/54.0% on the tuning set and 44.7/53.3% -> 47.3/55.3% on a
+held-out set (bad top-1 16.7% -> 23.3% held-out)
+(`results/fractional-intervals-2026-12-20.md`).
 
 ## How it works
 
@@ -131,8 +142,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 12,687 songs after lead-track selection + melody/near-duplicate dedupe)
-- [ ] Catalog-scale accuracy: bad-hum extraction/ranking (vocal-line
-      proxy top-1 40.7% at 12.7k songs; bad variant only 10%)
+- [ ] Catalog-scale accuracy: bad-hum extraction (fractional
+      matching shipped 2026-12-20; extraction of drifting pitch is
+      the next lever — performed 30% vs extracted 10% top-1 on bad)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier

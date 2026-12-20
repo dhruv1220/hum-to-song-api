@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.hook import find_hook
 from humto.match import (Matcher, OCTAVE_COST, _RefArrays, _align_cost_np,
-                         _align_costs_batched, _collapse, align_cost)
+                         _align_costs_batched, _collapse, _pitch_cost,
+                         _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
@@ -91,6 +92,52 @@ class TestMatch(unittest.TestCase):
     def test_align_cost_exact_is_zero(self):
         self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
 
+    def test_pitch_cost_exact_at_integers(self):
+        # Continuous cost must reproduce the tuned discrete table at
+        # integer deviations, so in-tune queries score as before.
+        for ad, expected in [(0, 0.0), (1, 0.3), (2, 0.9), (3, 1.7),
+                             (4, 1.8), (6, 2.0)]:
+            self.assertAlmostEqual(_pitch_cost(ad), expected, places=9)
+
+    def test_fractional_interval_cheaper_than_quantized_error(self):
+        # A sharp note makes a 2.4 interval where the song has 2:
+        # cheaper than the quantized reading (3 vs 2, a full semitone
+        # error) and cheaper than a genuinely wrong interval.
+        near = align_cost([2.4, 2.4], [0, 0], [2, 2], [0, 0])
+        quantized = align_cost([3, 3], [0, 0], [2, 2], [0, 0])
+        wrong = align_cost([4.4, 4.4], [0, 0], [2, 2], [0, 0])
+        self.assertLess(near, quantized)
+        self.assertLess(quantized, wrong)
+
+    def test_cents_off_reaches_matcher(self):
+        # Quantized notes sit a semitone above the song's intervals,
+        # but cents_off shows a downward drift: fractional intervals
+        # are ~2.7, not 3, so the true song's cost must drop versus
+        # the same quantized notes with no cents information.
+        from humto.melodies import Song
+        song = Song(id="steps", title="Steps", segment="pop",
+                    notes=tuple((m, 1.0) for m in [60, 62, 64, 66, 68]))
+        other = Song(id="leaps", title="Leaps", segment="pop",
+                     notes=tuple((m, 1.0) for m in [60, 65, 60, 65, 60]))
+        matcher = Matcher([song, other])
+        midis = [60, 63, 65, 67, 69]
+        plain = [Note(midi=m, start=0, end=0.45) for m in midis]
+        drifted = [Note(midi=m, start=0, end=0.45, cents_off=c)
+                   for m, c in zip(midis, [49, 20, -10, -40, -40])]
+        cost_plain = matcher.identify(plain)[0].cost
+        top = matcher.identify(drifted)
+        self.assertEqual(top[0].song.id, "steps")
+        self.assertLess(top[0].cost, cost_plain)
+
+    def test_variant_grams_cover_ambiguous_readings(self):
+        grams = _variant_grams([2.6, 2.6, 0.1])
+        self.assertIn(("e", 2, 2), grams)   # floor reading
+        self.assertIn(("e", 3, 3), grams)   # ceil reading
+        self.assertIn(("e", 2, 2, 0), grams)
+        # Unambiguous intervals generate only their rounded reading.
+        self.assertEqual(_variant_grams([2.1, -1.1]),
+                         {("e", 2, -1)})
+
 
 class TestVectorizedDP(unittest.TestCase):
     def test_np_matches_reference_on_random_inputs(self):
@@ -98,10 +145,11 @@ class TestVectorizedDP(unittest.TestCase):
         for _ in range(300):
             m = int(rng.integers(1, 20))
             n = int(rng.integers(0, 60))
-            q_int = [int(x) for x in rng.integers(-14, 15, m)]
+            # fractional query intervals (cents-aware matching)
+            q_int = [float(x) for x in rng.uniform(-14, 15, m)]
             r_int = [int(x) for x in rng.integers(-14, 15, n)]
             # sprinkle repeats and octave jumps, the cheap-cost paths
-            q_int = [0 if rng.random() < 0.3 else v for v in q_int]
+            q_int = [0.0 if rng.random() < 0.3 else v for v in q_int]
             r_int = [0 if rng.random() < 0.3 else v for v in r_int]
             q_rhy = [float(x) for x in rng.uniform(-2, 2, m)]
             r_rhy = [float(x) for x in rng.uniform(-2, 2, n)]
@@ -115,8 +163,8 @@ class TestBatchedDP(unittest.TestCase):
         rng = np.random.default_rng(7)
         for _ in range(60):
             m = int(rng.integers(1, 20))
-            q_int = [int(x) for x in rng.integers(-14, 15, m)]
-            q_int = [0 if rng.random() < 0.3 else v for v in q_int]
+            q_int = [float(x) for x in rng.uniform(-14, 15, m)]
+            q_int = [0.0 if rng.random() < 0.3 else v for v in q_int]
             q_rhy = [float(x) for x in rng.uniform(-2, 2, m)]
             refs, expected = [], []
             for _ in range(40):  # >1 chunk-worth of lengths incl. empty
