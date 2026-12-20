@@ -26,6 +26,19 @@ most of it). Validation on identical cached proxy queries, catalog
 scale: pool recall 58% -> 72% (hook excerpts) / 60% -> 71% (random),
 combined top-1 26.0% -> 28.4%, top-5 34.0% -> 39.2%.
 
+Query intervals are fractional (2026-12-20): extracted notes carry
+cents_off, and quantizing to semitones turns a 40-cent singing error
+into a full +-1 interval error, indistinguishable from an impostor a
+whole semitone off. The substitution cost is therefore a continuous
+extension of the discrete table (quadratic within one semitone, so
+near-exact intervals are much cheaper than half-semitone ones; exact
+at integer deviations, so in-tune queries score as before). On the
+vocal-line proxy benchmark (n=150, 12.7k catalog) this took bad-hum
+top-1 10.0% -> 23.3% candidate-restricted, offkey 30.0% -> 46.7%
+(end-to-end in results/fractional-intervals-2026-12-20.md). The gram
+pre-filter likewise scores floor/ceil variants of ambiguous
+fractional intervals at half weight (pool recall@4000 80.7% -> 84.0%).
+
 The DP row is vectorized with numpy: the skip-reference chain
 cur[j] = min(base[j], cur[j-1] + skip_cost[j]) is a cumulative minimum
 once skip costs are prefix-summed, so each query interval is one pass
@@ -36,6 +49,7 @@ vectorized path to it on randomized inputs.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass
 
@@ -104,27 +118,100 @@ def _collapse(midis: list[int], durations: list[float]) -> tuple[list[int], list
     return out_m, out_d
 
 
-def _sub_cost(q_int: int, r_int: int, q_rhy: float, r_rhy: float) -> float:
+def _pitch_cost(ad: float) -> float:
+    """Substitution cost for an interval deviation of ad semitones.
+
+    Continuous extension of the discrete table tuned 2026-12-12
+    (0 / 0.3 / 0.9 / 1.4+0.1*ad at ad = 0 / 1 / 2 / >=3): quadratic
+    within one semitone (a 0.4-off interval from a sharp note is far
+    stronger evidence than a 1.0-off impostor interval), piecewise
+    linear beyond, exact at every integer ad.
+    """
+    if ad <= 1:
+        return 0.3 * ad * ad
+    if ad <= 2:
+        return 0.3 + 0.6 * (ad - 1)
+    if ad <= 3:
+        return 0.9 + 0.8 * (ad - 2)
+    return 1.7 + 0.1 * min(ad - 3, 3)
+
+
+def _pitch_cost_np(ad: np.ndarray) -> np.ndarray:
+    """Vectorized _pitch_cost; the test suite pins the DP paths together."""
+    lin = np.select(
+        [ad <= 1, ad <= 2, ad <= 3],
+        [0.3 * ad, 0.3 + 0.6 * (ad - 1), 0.9 + 0.8 * (ad - 2)],
+        default=1.7 + 0.1 * np.minimum(ad - 3, 3),
+    )
+    return np.where(ad <= 1, 0.3 * ad * ad, lin)
+
+
+def _sub_cost(q_int: float, r_int: int, q_rhy: float, r_rhy: float) -> float:
     d = q_int - r_int
     d_oct = d - 12 * round(d / 12)
     ad = abs(d_oct)
-    if ad == 0:
-        pitch_cost = 0.0
-    elif ad == 1:
-        pitch_cost = 0.3  # tuned on 200-hum proxy sweep, 2026-12-12
-    elif ad == 2:
-        pitch_cost = 0.9
-    else:
-        pitch_cost = 1.4 + 0.1 * min(ad, 6)
-    if d != d_oct:
+    pitch_cost = _pitch_cost(ad)
+    if abs(d - d_oct) > 6:
         pitch_cost += OCTAVE_COST  # octave displacement is forgiven, not free
-    if q_int != 0 and r_int != 0 and (q_int > 0) != (r_int > 0) and ad > 2:
+    if abs(q_int) > 0.5 and r_int != 0 and (q_int > 0) != (r_int > 0) and ad > 2:
         pitch_cost += 0.5  # contour flip
     rhythm_cost = RHYTHM_WEIGHT * min(abs(q_rhy - r_rhy), 1.5)
     return pitch_cost + rhythm_cost
 
 
-def align_cost(q_int: list[int], q_rhy: list[float], r_int: list[int], r_rhy: list[float]) -> float:
+def _query_features(notes: list[Note]) -> tuple[list[float], list[float], list[int]]:
+    """Query notes -> (fractional intervals, rhythms, quantized intervals).
+
+    Collapse runs of the same quantized pitch (duration-weighted mean
+    fractional pitch, so a run sung 30 cents sharp stays 30 cents
+    sharp), then interval/rhythm features. Quantized intervals feed
+    the gram pre-filter; fractional intervals feed the DP.
+    """
+    q_midis: list[int] = []
+    f_midis: list[float] = []
+    durs: list[float] = []
+    for n in notes:
+        f = n.midi + n.cents_off / 100.0
+        if q_midis and q_midis[-1] == n.midi:
+            f_midis[-1] = (f_midis[-1] * durs[-1] + f * n.duration) / (
+                durs[-1] + n.duration)
+            durs[-1] += n.duration
+        else:
+            q_midis.append(n.midi)
+            f_midis.append(f)
+            durs.append(n.duration)
+    q_int_f = [f_midis[i + 1] - f_midis[i] for i in range(len(f_midis) - 1)]
+    q_int_q, q_rhy = _features(q_midis, durs)
+    return q_int_f, q_rhy, q_int_q
+
+
+def _variant_grams(q_int_f: list[float], band: float = 0.35) -> set[tuple]:
+    """Exact grams over plausible integer readings of fractional intervals.
+
+    An interval of 2.6 quantizes to 3, but the sung interval may well
+    be a sharp 2; when the fractional part is ambiguous (within
+    `band` of a half-semitone) both floor and ceil readings generate
+    grams. Scored at half weight in _gram_scores: pool recall@4000
+    on the vocal-line proxy 80.7% -> 84.0% (bad 71.7% -> 78.3%),
+    good unchanged, +~9ms/query (2026-12-20).
+    """
+    plaus: list[tuple[int, ...]] = []
+    for v in q_int_f:
+        lo = math.floor(v)
+        frac = v - lo
+        if frac < band or frac > 1 - band:
+            plaus.append((int(round(v)),))
+        else:
+            plaus.append((lo, lo + 1))
+    grams: set[tuple] = set()
+    for n in (2, 3):
+        for i in range(len(plaus) - n + 1):
+            for combo in itertools.product(*plaus[i:i + n]):
+                grams.add(("e",) + combo)
+    return grams
+
+
+def align_cost(q_int: list[float], q_rhy: list[float], r_int: list[int], r_rhy: list[float]) -> float:
     """Min cost of aligning the whole query to a contiguous reference span.
 
     Plain-Python reference implementation (see _align_cost_np for the
@@ -141,7 +228,7 @@ def align_cost(q_int: list[int], q_rhy: list[float], r_int: list[int], r_rhy: li
         for j in range(1, n + 1):
             sub = prev[j - 1] + _sub_cost(q_int[i - 1], r_int[j - 1], q_rhy[i - 1], r_rhy[j - 1])
             # Extra note in the hum; cheap if it's a re-articulated repeat.
-            drop_query = prev[j] + (REPEAT_GAP_COST if q_int[i - 1] == 0 else GAP_COST)
+            drop_query = prev[j] + (REPEAT_GAP_COST if abs(q_int[i - 1]) < 0.5 else GAP_COST)
             # Note the hummer dropped; cheap if it's a repeat the hum merged.
             skip_ref = cur[j - 1] + (REPEAT_GAP_COST if r_int[j - 1] == 0 else GAP_COST)
             cur[j] = min(sub, drop_query, skip_ref)
@@ -162,7 +249,7 @@ class _RefArrays:
         self.prefix_skip = np.concatenate(([0.0], np.cumsum(skip)))
 
 
-def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> float:
+def _align_cost_np(q_int: list[float], q_rhy: list[float], ref: _RefArrays) -> float:
     """Vectorized align_cost; must agree with the reference exactly."""
     m = len(q_int)
     n = len(ref.r_int)
@@ -175,20 +262,16 @@ def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> flo
     for i in range(m):
         qi, qr = q_int[i], q_rhy[i]
         d = qi - r_int
-        d_oct = d - 12 * np.round(d / 12).astype(np.int64)
+        d_oct = d - 12 * np.round(d / 12)
         ad = np.abs(d_oct)
-        pitch = np.select(
-            [ad == 0, ad == 1, ad == 2],
-            [0.0, 0.3, 0.9],
-            default=1.4 + 0.1 * np.minimum(ad, 6),
-        )
-        pitch = pitch + np.where(d != d_oct, OCTAVE_COST, 0.0)
-        if qi != 0:
+        pitch = _pitch_cost_np(ad)
+        pitch = pitch + np.where(np.abs(d - d_oct) > 6, OCTAVE_COST, 0.0)
+        if abs(qi) > 0.5:
             flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
             pitch = pitch + np.where(flip, 0.5, 0.0)
         sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
         # Extra note in the hum; cheap if it's a re-articulated repeat.
-        drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
+        drop_cost = REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
         base = np.empty(n + 1)
         base[0] = GAP_COST * (i + 1)
         base[1:] = np.minimum(prev[:-1] + sub, prev[1:] + drop_cost)
@@ -198,7 +281,7 @@ def _align_cost_np(q_int: list[int], q_rhy: list[float], ref: _RefArrays) -> flo
     return float(prev.min())
 
 
-def _align_costs_batched(q_int: list[int], q_rhy: list[float],
+def _align_costs_batched(q_int: list[float], q_rhy: list[float],
                          refs: list[_RefArrays]) -> list[float]:
     """_align_cost_np for many references at once, length-bucketed.
 
@@ -235,20 +318,16 @@ def _align_costs_batched(q_int: list[int], q_rhy: list[float],
         for i in range(m):
             qi, qr = q_int[i], q_rhy[i]
             d = qi - r_int
-            d_oct = d - 12 * np.round(d / 12).astype(np.int64)
+            d_oct = d - 12 * np.round(d / 12)
             ad = np.abs(d_oct)
-            pitch = np.select(
-                [ad == 0, ad == 1, ad == 2],
-                [0.0, 0.3, 0.9],
-                default=1.4 + 0.1 * np.minimum(ad, 6),
-            )
-            pitch = pitch + np.where(d != d_oct, OCTAVE_COST, 0.0)
-            if qi != 0:
+            pitch = _pitch_cost_np(ad)
+            pitch = pitch + np.where(np.abs(d - d_oct) > 6, OCTAVE_COST, 0.0)
+            if abs(qi) > 0.5:
                 flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
                 pitch = pitch + np.where(flip, 0.5, 0.0)
             sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
             sub[pad] = np.inf  # cannot align a query interval into padding
-            drop_cost = REPEAT_GAP_COST if qi == 0 else GAP_COST
+            drop_cost = REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
             base = np.empty((len(chunk), width + 1))
             base[:, 0] = GAP_COST * (i + 1)
             base[:, 1:] = np.minimum(prev[:, :-1] + sub, prev[:, 1:] + drop_cost)
@@ -375,11 +454,22 @@ class Matcher:
             grams.add(("c2", bucketed[i], bucketed[i + 1]))
         return grams
 
-    def _gram_scores(self, q_int: list[int]) -> dict[int, float]:
-        """Length-normalized IDF gram-overlap score per song (index only)."""
+    def _gram_scores(self, q_int: list[int],
+                     q_int_f: list[float] | None = None) -> dict[int, float]:
+        """Length-normalized IDF gram-overlap score per song (index only).
+
+        With fractional intervals, floor/ceil variant grams of
+        ambiguous intervals (see _variant_grams) also score, at half
+        the weight of a certain gram.
+        """
         n_songs = len(self.songs)
         scores: dict[int, float] = {}
-        for gram in self._ngrams(q_int):
+        base_grams = self._ngrams(q_int)
+        weighted = [(gram, 1.0) for gram in base_grams]
+        if q_int_f is not None:
+            weighted += [(gram, 0.5) for gram in _variant_grams(q_int_f)
+                         if gram not in base_grams]
+        for gram, scale in weighted:
             postings = self._index.get(gram)
             if not postings:
                 continue
@@ -390,6 +480,7 @@ class Matcher:
                 weight *= 0.5  # contour grams are a tolerant fallback
             elif gram[0] == "c2":
                 weight *= 0.35  # contour bigrams: weaker still
+            weight *= scale
             for idx in postings:
                 scores[idx] = scores.get(idx, 0.0) + weight
         return {i: s / self._length_norm[i] for i, s in scores.items()}
@@ -402,13 +493,12 @@ class Matcher:
     def identify(self, notes: list[Note], top_k: int = 5) -> list[Match]:
         if len(notes) < 3:
             return []
-        q_midis, q_durs = _collapse([n.midi for n in notes], [n.duration for n in notes])
-        if len(q_midis) < 3:
+        q_int, q_rhy, q_int_q = _query_features(notes)
+        if len(q_int) < 2:
             return []
-        q_int, q_rhy = _features(q_midis, q_durs)
         gram_scores: dict[int, float] = {}
         if self._index:
-            gram_scores = self._gram_scores(q_int)
+            gram_scores = self._gram_scores(q_int_q, q_int)
             if len(self.songs) <= self.PREFILTER_CANDIDATES:
                 # The pool cap does not bind, so the pre-filter would
                 # only exclude zero-gram songs (~13% of proxy queries'
