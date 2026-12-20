@@ -106,7 +106,8 @@ def _yin_f0(frame: np.ndarray, sr: int) -> tuple[float, float]:
     return sr / (tau + shift), aperiodicity
 
 
-def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0,
+             aper_max: float = 0.22) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """-> (times_s, f0_hz [0=unvoiced], rms) per frame."""
     frame_len = int(sr * 0.064)  # 64 ms window: >= 4 periods at 65 Hz
     hop = max(1, int(sr * hop_ms / 1000.0))
@@ -123,7 +124,7 @@ def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0) -> tuple[np.ndarray, 
         if rms[i] < 0.01:
             continue
         f, aper = _yin_f0(frame * window, sr)
-        if aper < 0.22 and FMIN <= f <= FMAX:
+        if aper < aper_max and FMIN <= f <= FMAX:
             f0[i] = f
     return times, f0, rms
 
@@ -137,7 +138,8 @@ def _median_filter(v: np.ndarray, k: int = 5) -> np.ndarray:
 
 
 def segment_notes(
-    times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.05, max_gap_s: float = 0.09
+    times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.05, max_gap_s: float = 0.09,
+    median_k: int = 5, flutter_s: float = 0.06
 ) -> list[Note]:
     """Quantize an f0 track into notes.
 
@@ -165,7 +167,7 @@ def segment_notes(
     runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
     for run in runs:
         if len(run) >= 3:
-            smooth[run] = _median_filter(midi_f[run], 5)
+            smooth[run] = _median_filter(midi_f[run], median_k)
     quant = np.where(voiced, np.round(smooth), -1).astype(int)
 
     # Run-length encode (pitch, start_idx, end_idx_exclusive); -1 = unvoiced.
@@ -179,7 +181,12 @@ def segment_notes(
     # pitch oscillate (A B A B...), fragmenting one sung note into many.
     # Absorb short segments flanked by the same pitch, and short segments
     # one semitone from a longer neighbour, until stable.
-    flutter_frames = max(2, int(round(0.12 / hop)))
+    # flutter_s 0.12 -> 0.06 on 2026-12-20: at 0.12 the absorption ate
+    # real stepwise melody notes (extracted/performed note count 0.70);
+    # 0.06 keeps 1.05 and candidate-restricted vocal-line top-1 rose
+    # 48.7% -> 58.7% (fresh n=150; 0.03 and 0.09 both worse). Same
+    # lesson as min_note_s: short segments are usually real notes.
+    flutter_frames = max(2, int(round(flutter_s / hop)))
     changed = True
     while changed:
         changed = False

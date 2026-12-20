@@ -12,7 +12,7 @@ human hums** — that gate (50 human hums vs the incumbent humming API)
 comes before building the hosted `POST /v1/identify-hum` service.
 
 Proxy benchmark (50 synthesized hums with drift/jitter/dropped notes/
-off-key shifts, 43-song seed DB): **top-1 78%, top-5 80%**. See
+off-key shifts, 43-song seed DB): **top-1 82%, top-5 86%**. See
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
@@ -81,7 +81,12 @@ pre-filter scores floor/ceil variants of ambiguous intervals:
 end-to-end vocal-line proxy ALL top-1/top-5 40.7/50.0% ->
 42.0/54.0% on the tuning set and 44.7/53.3% -> 47.3/55.3% on a
 held-out set (bad top-1 16.7% -> 23.3% held-out)
-(`results/fractional-intervals-2026-12-20.md`).
+(`results/fractional-intervals-2026-12-20.md`). A segmentation
+sweep the same session found the 0.12s de-flutter window was eating
+real stepwise notes (extracted/performed note count 0.70); at
+0.06s, held-out end-to-end ALL top-1/top-5 rose 47.3/55.3% ->
+55.3/58.7% (good 76.7% -> 91.7%)
+(`results/segment-flutter-2026-12-20.md`).
 
 ## How it works
 
