@@ -54,6 +54,20 @@ class TestPitch(unittest.TestCase):
     def test_silence_no_notes(self):
         self.assertEqual(extract_notes(np.zeros(SR, dtype=np.float32), SR), [])
 
+    def test_short_stepwise_notes_survive_segmentation(self):
+        # 90ms stepwise notes are real melody; the old 0.12s
+        # de-flutter window absorbed them into neighbours
+        # (2026-12-20: extracted/performed note count was 0.70).
+        from humto.pitch import segment_notes
+        midis = [60, 62, 64, 65, 64, 62, 60]
+        frames_per_note = 9  # 10ms hop
+        f0 = np.concatenate([
+            np.full(frames_per_note, 440.0 * 2 ** ((m - 69) / 12))
+            for m in midis])
+        times = np.arange(len(f0)) * 0.01
+        notes = segment_notes(times, f0)
+        self.assertEqual([n.midi for n in notes], midis)
+
 
 class TestMatch(unittest.TestCase):
     def setUp(self):
