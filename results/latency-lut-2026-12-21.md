@@ -60,6 +60,10 @@ End-to-end verification of the shipped config on the fresh set is in
 - Human gate unchanged: 50 human hums vs ACRCloud trial (needs
   Dhruv's signup + recordings). All numbers above are synthesized
   proxy, not human hums.
-- Gram scoring is now a visible share of identify latency; matcher
-  init (gram index build) is ~13s at 12.7k songs. Both matter for a
-  hosted API, neither for the gate.
+- Gram scoring followed the same session: index frozen as
+  (postings array, IDF weight) per gram, scoring via `np.bincount`
+  instead of ~236k dict updates/query — 0.031s -> 0.008s/query,
+  bit-identical scores/pools, identify 0.81s -> 0.72s/query on the
+  fresh set with identical top-1/top-5. Matcher init (gram index
+  build) is still ~13s at 12.7k songs; that matters for a hosted
+  API cold start, not for the gate.
