@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-20)
+## Status (2026-12-21)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -86,7 +86,17 @@ sweep the same session found the 0.12s de-flutter window was eating
 real stepwise notes (extracted/performed note count 0.70); at
 0.06s, held-out end-to-end ALL top-1/top-5 rose 47.3/55.3% ->
 55.3/58.7% (good 76.7% -> 91.7%)
-(`results/segment-flutter-2026-12-20.md`).
+(`results/segment-flutter-2026-12-20.md`). Session 10 (2026-12-21)
+made the DP exact-but-4.4x-faster: reference intervals are integers,
+so per query interval the pitch substitution cost is a lookup table
+over the integer interval range instead of a piecewise evaluation on
+every cell (bit-identical costs; DP 1.46s -> 0.33s/query at pool
+4,000). The headroom funds pool 8,000 (≈ exhaustive accuracy on both
+proxy sets) and a halved gram-overlap bonus (beta 0.05 -> 0.025,
+which beat 0.05 on both sets): held-out end-to-end ALL top-1/top-5
+55.3/58.7% -> **58.7/66.0%** (bad 26.7/28.3% -> 31.7/43.3%) at
+0.81s/query identify, down from 1.29s
+(`results/latency-lut-2026-12-21.md`).
 
 ## How it works
 
@@ -105,9 +115,8 @@ real stepwise notes (extracted/performed note count 0.70); at
    length-bucketed chunks. Above 500 songs an interval n-gram
    pre-filter (exact + bucketed-contour grams, IDF weighted,
    length-normalized so long catalog melodies don't crowd out the true
-   song) picks 4,000 candidates for the DP, and ranking subtracts a
-   small gram-overlap bonus: ~0.9s/hum end-to-end in the catalog
-   benchmark at a 12.7k-song DB (synthesis + extraction included).
+   song) picks 8,000 candidates for the DP, and ranking subtracts a
+   small gram-overlap bonus: ~0.8s/hum identify at a 12.7k-song DB.
    Pitch extraction is robust to phone-like conditions in proxy tests:
    no top-1 change under 1.2kHz lowpass, echo, −26dB gain, or noise
    down to 10dB SNR (0dB SNR collapses, as expected).
