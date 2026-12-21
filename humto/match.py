@@ -45,6 +45,15 @@ once skip costs are prefix-summed, so each query interval is one pass
 over the reference instead of a Python loop per cell. align_cost() is
 the plain-Python reference implementation; the test suite pins the
 vectorized path to it on randomized inputs.
+
+Reference intervals are integers, so for a fixed query interval the
+pitch+octave+contour part of the substitution cost is a function of
+the reference interval alone: the vectorized DP precomputes it as a
+lookup table over the integer interval range instead of evaluating
+the piecewise cost on every cell (2026-12-21). Exact -- bit-identical
+costs on the benchmark pool -- and ~4.4x faster end-to-end DP
+(1.46s -> 0.33s/query at pool 4,000, 12.7k catalog;
+results/latency-lut-2026-12-21.md).
 """
 
 from __future__ import annotations
@@ -136,14 +145,26 @@ def _pitch_cost(ad: float) -> float:
     return 1.7 + 0.1 * min(ad - 3, 3)
 
 
-def _pitch_cost_np(ad: np.ndarray) -> np.ndarray:
-    """Vectorized _pitch_cost; the test suite pins the DP paths together."""
-    lin = np.select(
-        [ad <= 1, ad <= 2, ad <= 3],
-        [0.3 * ad, 0.3 + 0.6 * (ad - 1), 0.9 + 0.8 * (ad - 2)],
-        default=1.7 + 0.1 * np.minimum(ad - 3, 3),
-    )
-    return np.where(ad <= 1, 0.3 * ad * ad, lin)
+def _pitch_lut(q_int: float, lo: int, hi: int) -> np.ndarray:
+    """Pitch+octave+contour substitution cost for integer ref intervals.
+
+    Entry k is the cost of aligning query interval q_int against
+    reference interval lo + k, exactly as _sub_cost computes it (the
+    rhythm term is added separately in the DP). Reference intervals
+    are integers spanning a small range, so this table replaces a
+    piecewise-cost evaluation on every DP cell with one fancy-index
+    gather; costs are bit-identical (2026-12-21, see module docstring).
+    """
+    rs = np.arange(lo, hi + 1)
+    d = q_int - rs
+    d_oct = d - 12 * np.round(d / 12)
+    ad = np.abs(d_oct)
+    pitch = np.array([_pitch_cost(float(a)) for a in ad])
+    pitch = pitch + np.where(np.abs(d - d_oct) > 6, OCTAVE_COST, 0.0)
+    if abs(q_int) > 0.5:
+        flip = (rs != 0) & ((q_int > 0) != (rs > 0)) & (ad > 2)
+        pitch = pitch + np.where(flip, 0.5, 0.0)
+    return pitch
 
 
 def _sub_cost(q_int: float, r_int: int, q_rhy: float, r_rhy: float) -> float:
@@ -239,11 +260,13 @@ def align_cost(q_int: list[float], q_rhy: list[float], r_int: list[int], r_rhy: 
 class _RefArrays:
     """Precomputed numpy form of one reference melody for the DP."""
 
-    __slots__ = ("r_int", "r_rhy", "prefix_skip")
+    __slots__ = ("r_int", "r_rhy", "prefix_skip", "r_min", "r_max")
 
     def __init__(self, r_int: list[int], r_rhy: list[float]):
         self.r_int = np.asarray(r_int, dtype=np.int64)
         self.r_rhy = np.asarray(r_rhy, dtype=np.float64)
+        self.r_min = int(self.r_int.min()) if len(self.r_int) else 0
+        self.r_max = int(self.r_int.max()) if len(self.r_int) else 0
         skip = np.where(self.r_int == 0, REPEAT_GAP_COST, GAP_COST)
         # prefix_skip[j] = cost of skipping the first j reference intervals
         self.prefix_skip = np.concatenate(([0.0], np.cumsum(skip)))
@@ -258,18 +281,14 @@ def _align_cost_np(q_int: list[float], q_rhy: list[float], ref: _RefArrays) -> f
     if n == 0:
         return GAP_COST * m
     r_int, r_rhy, prefix_skip = ref.r_int, ref.r_rhy, ref.prefix_skip
+    lo = min(ref.r_min, 0)
+    r_shift = r_int - lo
+    luts = [_pitch_lut(qi, lo, max(ref.r_max, 0)) for qi in q_int]
     prev = np.zeros(n + 1)  # dp[0][j] = 0: excerpt may start anywhere
     for i in range(m):
         qi, qr = q_int[i], q_rhy[i]
-        d = qi - r_int
-        d_oct = d - 12 * np.round(d / 12)
-        ad = np.abs(d_oct)
-        pitch = _pitch_cost_np(ad)
-        pitch = pitch + np.where(np.abs(d - d_oct) > 6, OCTAVE_COST, 0.0)
-        if abs(qi) > 0.5:
-            flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
-            pitch = pitch + np.where(flip, 0.5, 0.0)
-        sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
+        sub = luts[i][r_shift] + RHYTHM_WEIGHT * np.minimum(
+            np.abs(qr - r_rhy), 1.5)
         # Extra note in the hum; cheap if it's a re-articulated repeat.
         drop_cost = REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
         base = np.empty(n + 1)
@@ -291,11 +310,17 @@ def _align_costs_batched(q_int: list[float], q_rhy: list[float],
     interval per chunk instead of per reference: ~0.15s vs ~0.7s per
     query over a 1,000-song pool at catalog scale (2026-12-15). The
     test suite pins it to align_cost() on randomized inputs, including
-    empty references.
+    empty references. Substitution pitch costs come from _pitch_lut
+    (2026-12-21): exact, ~4.4x faster at pool 4,000.
     """
     m = len(q_int)
     if m == 0:
         return [float("inf")] * len(refs)
+    # LUT range covers every reference interval plus 0 (the padding
+    # value, whose cost is overwritten with inf below).
+    lo = min([0] + [r.r_min for r in refs])
+    hi = max([0] + [r.r_max for r in refs])
+    luts = [_pitch_lut(qi, lo, hi) for qi in q_int]
     order = sorted(range(len(refs)), key=lambda i: len(refs[i].r_int))
     out = [0.0] * len(refs)
     for c0 in range(0, len(order), 256):
@@ -314,18 +339,12 @@ def _align_costs_batched(q_int: list[float], q_rhy: list[float],
             prefix_skip[row, :n + 1] = ref.prefix_skip
             prefix_skip[row, n + 1:] = ref.prefix_skip[n]  # padding: free skip
         pad = np.arange(width)[None, :] >= lens[:, None]
+        r_shift = r_int - lo
         prev = np.zeros((len(chunk), width + 1))
         for i in range(m):
             qi, qr = q_int[i], q_rhy[i]
-            d = qi - r_int
-            d_oct = d - 12 * np.round(d / 12)
-            ad = np.abs(d_oct)
-            pitch = _pitch_cost_np(ad)
-            pitch = pitch + np.where(np.abs(d - d_oct) > 6, OCTAVE_COST, 0.0)
-            if abs(qi) > 0.5:
-                flip = (r_int != 0) & ((qi > 0) != (r_int > 0)) & (ad > 2)
-                pitch = pitch + np.where(flip, 0.5, 0.0)
-            sub = pitch + RHYTHM_WEIGHT * np.minimum(np.abs(qr - r_rhy), 1.5)
+            sub = luts[i][r_shift] + RHYTHM_WEIGHT * np.minimum(
+                np.abs(qr - r_rhy), 1.5)
             sub[pad] = np.inf  # cannot align a query interval into padding
             drop_cost = REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
             base = np.empty((len(chunk), width + 1))
@@ -385,7 +404,14 @@ class Matcher:
     # weakly because the extra candidates are mostly impostors the DP
     # ranks above the true song — ranking, not recall, is the ceiling
     # again at pool 4000.
-    PREFILTER_CANDIDATES = 4000
+    # 4000 -> 8000 on 2026-12-21, funded by the exact LUT DP (~4.4x
+    # faster): on the vocal-line proxy sets (fresh held-out n=150 +
+    # tuning n=150, 12,730-song catalog, all-songs costs cached) pool
+    # 8000 matches exhaustive DP accuracy at beta 0.05 and, with
+    # GRAM_BETA 0.025 below, combined top-1/top-5 go 48.7/56.3% ->
+    # 52.0/61.3% vs the pool-4000/beta-0.05 config, still faster
+    # end-to-end than that config was (results/latency-lut-2026-12-21.md).
+    PREFILTER_CANDIDATES = 8000
     # Local alignment over a several-hundred-note reference gives long
     # songs more chances to fit a short hum by luck, so ranking can add
     # LENGTH_PENALTY * log(ref_len / median_ref_len) to the cost per
@@ -403,7 +429,14 @@ class Matcher:
     # OCTAVE_COST 0.7) top-1 30.2% -> 30.6%, top-5 42.6% -> 44.2%;
     # beta 0.1+ over-weights grams and loses top-1. Catalog scale only
     # (small DBs have no gram index and rank on pure DP cost).
-    GRAM_BETA = 0.05
+    # Halved to 0.025 on 2026-12-21: with fractional intervals, the
+    # de-flutter fix, and pool 8000, beta 0.05 over-weights grams --
+    # on fresh+tuning vocal-line proxy (n=300) beta 0.025 beats 0.05
+    # on both sets (combined top-1/top-5 52.0/61.3% vs 50.0/59.7% at
+    # pool 8000); beta 0 trades +1.0 top-1 for -1.3 top-5 and leaves
+    # zero-gram impostors unpenalized, so 0.025 stands
+    # (results/latency-lut-2026-12-21.md).
+    GRAM_BETA = 0.025
 
     def __init__(self, songs: list[Song]):
         self.songs = songs

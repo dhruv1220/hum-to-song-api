@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from humto.hook import find_hook
 from humto.match import (Matcher, OCTAVE_COST, _RefArrays, _align_cost_np,
                          _align_costs_batched, _collapse, _pitch_cost,
-                         _variant_grams, align_cost)
+                         _pitch_lut, _sub_cost, _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
@@ -112,6 +112,15 @@ class TestMatch(unittest.TestCase):
         for ad, expected in [(0, 0.0), (1, 0.3), (2, 0.9), (3, 1.7),
                              (4, 1.8), (6, 2.0)]:
             self.assertAlmostEqual(_pitch_cost(ad), expected, places=9)
+
+    def test_pitch_lut_matches_sub_cost(self):
+        # The DP's lookup table must reproduce _sub_cost's pitch part
+        # exactly for every integer reference interval, including
+        # octave-displaced and contour-flip cases (rhythm zeroed).
+        for qi in (0.0, 0.4, 2.4, -3.7, 7.0, 14.0, -12.3):
+            lut = _pitch_lut(qi, -30, 30)
+            for r in range(-30, 31):
+                self.assertEqual(lut[r + 30], _sub_cost(qi, r, 0.0, 0.0))
 
     def test_fractional_interval_cheaper_than_quantized_error(self):
         # A sharp note makes a 2.4 interval where the song has 2:
