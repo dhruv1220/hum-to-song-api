@@ -376,6 +376,77 @@ def _align_costs_batched(q_int: list[float], q_rhy: list[float],
     return out
 
 
+def _ref_features(notes) -> tuple[np.ndarray, np.ndarray]:
+    """Collapsed (intervals, rhythms) for one reference, vectorized.
+
+    Same values as _collapse + _features (the test suite pins them
+    together); Matcher.__init__ runs this over ~2.4M catalog notes,
+    where the Python loops cost ~7s of the ~13s cold start
+    (2026-12-22).
+    """
+    if not notes:
+        return np.empty(0, dtype=np.int64), np.empty(0)
+    arr = np.asarray(notes, dtype=np.float64)
+    midis = arr[:, 0].astype(np.int64)
+    durs = arr[:, 1]
+    starts = np.flatnonzero(
+        np.concatenate(([True], midis[1:] != midis[:-1])))
+    collapsed_m = midis[starts]
+    collapsed_d = np.add.reduceat(durs, starts)
+    r_int = np.diff(collapsed_m)
+    if len(collapsed_d) > 1:
+        r_rhy = np.clip(
+            np.log2(np.maximum(collapsed_d[1:], 1e-3)
+                    / np.maximum(collapsed_d[:-1], 1e-3)), -2.0, 2.0)
+    else:
+        r_rhy = np.empty(0)
+    return r_int, r_rhy
+
+
+def _bucket_value(interval: int) -> int:
+    a = abs(interval)
+    cls = 0 if a == 0 else 1 if a <= 2 else 2 if a <= 5 else 3
+    return cls if interval >= 0 else -cls
+
+
+# Gram codes pack a gram into one int64 so the catalog index builds
+# with np.unique + one global sort instead of ~2M Python set/dict
+# operations (the other ~6s of cold start, 2026-12-22). Layout:
+# tag in bits 30-31 (0 exact bigram, 1 exact trigram, 2 contour
+# trigram, 3 contour bigram), exact intervals offset by +512 in
+# 10-bit fields (MIDI intervals span at most +-127), contour buckets
+# offset by +4 in 3-bit fields. _decode_gram inverts it; the test
+# suite pins codes against Matcher._ngrams on randomized intervals.
+_BUCKET_LUT = np.array([_bucket_value(v - 512) + 4 for v in range(1024)],
+                       dtype=np.int64)
+
+
+def _gram_codes(r_int: np.ndarray) -> np.ndarray:
+    """Distinct gram codes for one reference (see Matcher._ngrams)."""
+    if len(r_int) < 2:
+        return np.empty(0, dtype=np.int64)
+    e = r_int + 512
+    b = _BUCKET_LUT[e]
+    parts = [(e[:-1] << 10) | e[1:],
+             (3 << 30) | (b[:-1] << 3) | b[1:]]
+    if len(r_int) >= 3:
+        parts.append((1 << 30) | (e[:-2] << 20) | (e[1:-1] << 10) | e[2:])
+        parts.append((2 << 30) | (b[:-2] << 6) | (b[1:-1] << 3) | b[2:])
+    return np.unique(np.concatenate(parts))
+
+
+def _decode_gram(code: int) -> tuple:
+    tag, p = code >> 30, code & ((1 << 30) - 1)
+    if tag == 0:
+        return ("e", (p >> 10) - 512, (p & 1023) - 512)
+    if tag == 1:
+        return ("e", (p >> 20) - 512, ((p >> 10) & 1023) - 512,
+                (p & 1023) - 512)
+    if tag == 2:
+        return ("b", ((p >> 6) & 7) - 4, ((p >> 3) & 7) - 4, (p & 7) - 4)
+    return ("c2", ((p >> 3) & 7) - 4, (p & 7) - 4)
+
+
 class Matcher:
     """Alignment matcher with an interval n-gram pre-filter for catalog scale.
 
@@ -459,47 +530,54 @@ class Matcher:
         self.songs = songs
         self._ref = []
         self._ref_np = []
-        for s in songs:
-            midis, durs = _collapse([m for m, _ in s.notes], [d for _, d in s.notes])
-            feats = _features(midis, durs)
-            self._ref.append(feats)
-            self._ref_np.append(_RefArrays(*feats))
         # Two indexes: exact interval n-grams, and bucketed-contour
         # trigrams (step/skip/leap classes) that survive off-by-a-semitone
-        # hum errors which destroy exact grams.
-        postings: dict[tuple, list[int]] = {}
+        # hum errors which destroy exact grams. Built from integer gram
+        # codes (_gram_codes) with one global sort, and frozen as
+        # (postings array, IDF weight) per gram so _gram_scores can
+        # bincount instead of doing ~236k dict updates per query
+        # (2026-12-21). Vectorized features + coded grams take cold
+        # start at 12.7k songs from ~13s to ~3s with an identical index
+        # (2026-12-22, results/cold-start-2026-12-22.md).
         self._distinct_grams = np.ones(len(songs))
-        if len(songs) > self.PREFILTER_MIN_DB:
-            for idx, (r_int, _) in enumerate(self._ref):
-                grams = self._ngrams(r_int)
-                self._distinct_grams[idx] = max(1, len(grams))
-                for gram in grams:
-                    postings.setdefault(gram, []).append(idx)
-        # Freeze the index as (postings array, IDF weight) per gram so
-        # _gram_scores can bincount instead of doing ~236k dict
-        # updates per query: 0.031s -> 0.008s/query, bit-identical
-        # scores and pools, +0.23s init at 12.7k songs (2026-12-21).
+        code_parts: list[np.ndarray] = []
+        idx_parts: list[np.ndarray] = []
+        catalog_scale = len(songs) > self.PREFILTER_MIN_DB
+        for idx, song in enumerate(songs):
+            r_int, r_rhy = _ref_features(song.notes)
+            self._ref.append((r_int.tolist(), r_rhy.tolist()))
+            self._ref_np.append(_RefArrays(r_int, r_rhy))
+            if catalog_scale:
+                codes = _gram_codes(r_int)
+                self._distinct_grams[idx] = max(1, len(codes))
+                code_parts.append(codes)
+                idx_parts.append(np.full(len(codes), idx, dtype=np.int64))
         self._index: dict[tuple, tuple[np.ndarray, float]] = {}
-        for gram, idxs in postings.items():
-            weight = math.log(1.0 + len(songs) / len(idxs))
-            if gram[0] == "e" and len(gram) == 4:
-                weight *= 2.0  # exact trigrams are far more discriminative
-            elif gram[0] == "b":
-                weight *= 0.5  # contour grams are a tolerant fallback
-            elif gram[0] == "c2":
-                weight *= 0.35  # contour bigrams: weaker still
-            self._index[gram] = (np.asarray(idxs, dtype=np.int64), weight)
+        if code_parts:
+            codes = np.concatenate(code_parts)
+            idxs = np.concatenate(idx_parts)
+            order = np.argsort(codes, kind="stable")
+            codes, idxs = codes[order], idxs[order]
+            uniq, starts = np.unique(codes, return_index=True)
+            ends = np.concatenate((starts[1:], [len(codes)]))
+            for code, start, end in zip(uniq.tolist(), starts.tolist(),
+                                        ends.tolist()):
+                gram = _decode_gram(code)
+                weight = math.log(1.0 + len(songs) / (end - start))
+                if gram[0] == "e" and len(gram) == 4:
+                    weight *= 2.0  # exact trigrams are far more discriminative
+                elif gram[0] == "b":
+                    weight *= 0.5  # contour grams are a tolerant fallback
+                elif gram[0] == "c2":
+                    weight *= 0.35  # contour bigrams: weaker still
+                self._index[gram] = (idxs[start:end].copy(), weight)
         self._length_norm = np.sqrt(self._distinct_grams)
         ref_lens = np.array([len(f[0]) + 1 for f in self._ref], dtype=float)
         self._log_len_rel = np.log(np.maximum(ref_lens, 1.0)) - math.log(
             max(float(np.median(ref_lens)), 1.0)
         )
 
-    @staticmethod
-    def _bucket(interval: int) -> int:
-        a = abs(interval)
-        cls = 0 if a == 0 else 1 if a <= 2 else 2 if a <= 5 else 3
-        return cls if interval >= 0 else -cls
+    _bucket = staticmethod(_bucket_value)
 
     @classmethod
     def _ngrams(cls, intervals: list[int]) -> set[tuple]:

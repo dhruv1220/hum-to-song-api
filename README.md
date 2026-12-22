@@ -106,7 +106,10 @@ proxy top-1/top-5 52.0/61.3% -> **57.0/62.7%** end-to-end at pool
 8,000 (held-out 59.3/64.0%, bad 35.0/41.7%; fresh top-5 dipped
 99 -> 96 while top-1 rose — see the caveat in
 `results/skip-gap-2026-12-22.md`). Rarity-weighted skip costs
-reached the same place and added nothing on top.
+reached the same place and added nothing on top. Matcher cold start
+also fell ~10s -> 3.4s at 12.7k songs via vectorized features and
+integer-coded gram indexing, index identical
+(`results/cold-start-2026-12-22.md`).
 
 ## How it works
 

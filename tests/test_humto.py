@@ -14,9 +14,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.hook import find_hook
 from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
-                         _RefArrays, _align_cost_np,
-                         _align_costs_batched, _collapse, _pitch_cost,
-                         _pitch_lut, _sub_cost, _variant_grams, align_cost)
+                         _RefArrays, _align_cost_np, _align_costs_batched,
+                         _collapse, _decode_gram, _features, _gram_codes,
+                         _pitch_cost, _pitch_lut, _ref_features, _sub_cost,
+                         _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
@@ -112,6 +113,27 @@ class TestMatch(unittest.TestCase):
             align_cost([2, 2], [0, 0], [2, 9, 9, 2], [0] * 4),
             2 * REF_SKIP_COST)
         self.assertLess(REF_SKIP_COST, GAP_COST)
+
+    def test_ref_features_matches_python_reference(self):
+        rng = np.random.default_rng(20261222)
+        for _ in range(200):
+            n = int(rng.integers(0, 40))
+            midis = rng.integers(50, 80, size=n).tolist()
+            durs = rng.uniform(0.05, 2.0, size=n).tolist()
+            notes = tuple(zip(midis, durs))
+            r_int, r_rhy = _ref_features(notes)
+            exp_int, exp_rhy = _features(*_collapse(midis, durs))
+            self.assertEqual(r_int.tolist(), exp_int)
+            np.testing.assert_allclose(r_rhy, exp_rhy, rtol=0, atol=1e-12)
+
+    def test_gram_codes_match_ngrams(self):
+        rng = np.random.default_rng(20261222)
+        for _ in range(200):
+            n = int(rng.integers(0, 40))
+            intervals = rng.integers(-15, 16, size=n)
+            decoded = {_decode_gram(int(c))
+                       for c in _gram_codes(intervals.astype(np.int64))}
+            self.assertEqual(decoded, Matcher._ngrams(intervals.tolist()))
 
     def test_align_cost_exact_is_zero(self):
         self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
