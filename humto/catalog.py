@@ -16,7 +16,9 @@ def load_catalog(path: str) -> list[Song]:
                 id=row["id"],
                 title=f"{row['title']} — {row['artist']}",
                 segment=row.get("segment", "catalog"),
-                notes=tuple((int(p), float(d)) for p, d in row["notes"]),
+                # JSON numbers are already int/float; map(tuple, ...)
+                # skips 2.4M Python-level conversions at catalog scale.
+                notes=tuple(map(tuple, row["notes"])),
                 verified=False,
             ))
     return songs
