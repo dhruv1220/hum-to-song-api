@@ -10,7 +10,7 @@ Cost model, tuned for how people actually hum:
 - off by one semitone: cheap (drift / off-key singing)
 - octave-displaced interval: cheap-ish (hummer or tracker octave jump)
 - contour flip (up vs down): expensive
-- dropped / extra note: one gap penalty
+- dropped reference note: cheap (REF_SKIP_COST); extra hum note: GAP_COST
 
 Both sides are run-length collapsed before feature extraction:
 consecutive same-pitch notes merge into one note with summed duration.
@@ -67,7 +67,23 @@ import numpy as np
 from .melodies import Song
 from .pitch import Note
 
-GAP_COST = 1.3  # tuned on 200-hum proxy sweep, 2026-12-12
+GAP_COST = 1.3  # dropping a query interval; tuned on 200-hum proxy, 2026-12-12
+# Skipping a *reference* interval is far cheaper than dropping a query
+# interval (2026-12-22): the two were conflated in GAP_COST since the
+# first tuning, and every later gap sweep scaled both together
+# (gapboth x0.5: combined top-1 166 -> 157/300 candidate-restricted).
+# Scaling only the reference skip, 1.3 -> 0.45, took the vocal-line
+# proxy (fresh held-out + tuning, n=300, gram pool 400 + true) top-1
+# 166 -> 178 and top-5 196 -> 205, bad-variant top-1 36 -> 44/120 --
+# the largest single ranking gain since fractional intervals. A hum
+# drops/merges reference notes constantly (extraction merges repeats,
+# singers simplify), so the true alignment skips reference intervals
+# all through the excerpt; impostors gain less because their fit was
+# already buying cheap substitutions. Rarity-weighting the skip cost
+# (idf of the skipped interval) reached the same place and added
+# nothing on top of the uniform cheap skip, so the uniform cost ships
+# (results/skip-gap-2026-12-22.md).
+REF_SKIP_COST = 0.45
 REPEAT_GAP_COST = 0.15  # skipping a repeated-note interval (interval == 0)
 # Octave-displacement surcharge. Raised 0.35 -> 0.7 on 2026-12-15: in
 # collapsed space an octave-displaced interval is more often an impostor
@@ -251,7 +267,8 @@ def align_cost(q_int: list[float], q_rhy: list[float], r_int: list[int], r_rhy: 
             # Extra note in the hum; cheap if it's a re-articulated repeat.
             drop_query = prev[j] + (REPEAT_GAP_COST if abs(q_int[i - 1]) < 0.5 else GAP_COST)
             # Note the hummer dropped; cheap if it's a repeat the hum merged.
-            skip_ref = cur[j - 1] + (REPEAT_GAP_COST if r_int[j - 1] == 0 else GAP_COST)
+            skip_ref = cur[j - 1] + (REPEAT_GAP_COST if r_int[j - 1] == 0
+                                     else REF_SKIP_COST)
             cur[j] = min(sub, drop_query, skip_ref)
         prev = cur
     return min(prev)
@@ -267,7 +284,7 @@ class _RefArrays:
         self.r_rhy = np.asarray(r_rhy, dtype=np.float64)
         self.r_min = int(self.r_int.min()) if len(self.r_int) else 0
         self.r_max = int(self.r_int.max()) if len(self.r_int) else 0
-        skip = np.where(self.r_int == 0, REPEAT_GAP_COST, GAP_COST)
+        skip = np.where(self.r_int == 0, REPEAT_GAP_COST, REF_SKIP_COST)
         # prefix_skip[j] = cost of skipping the first j reference intervals
         self.prefix_skip = np.concatenate(([0.0], np.cumsum(skip)))
 

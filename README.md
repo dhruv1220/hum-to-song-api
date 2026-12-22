@@ -5,14 +5,14 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-21)
+## Status (2026-12-22)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
 comes before building the hosted `POST /v1/identify-hum` service.
 
 Proxy benchmark (50 synthesized hums with drift/jitter/dropped notes/
-off-key shifts, 43-song seed DB): **top-1 82%, top-5 86%**. See
+off-key shifts, 43-song seed DB): **top-1 80%, top-5 94%**. See
 `results/`. Synthesized numbers measure the pipeline, not real-world
 accuracy.
 
@@ -97,6 +97,16 @@ which beat 0.05 on both sets): held-out end-to-end ALL top-1/top-5
 55.3/58.7% -> **58.7/66.0%** (bad 26.7/28.3% -> 31.7/43.3%) at
 0.81s/query identify, down from 1.29s
 (`results/latency-lut-2026-12-21.md`).
+Session 11 (2026-12-22) found the DP had conflated two gap events
+in one GAP_COST since the first tuning: dropping a query interval
+vs skipping a reference interval (a note the hummer/extractor merged
+or dropped, which happens all through the true alignment). Splitting
+out a cheap REF_SKIP_COST (1.3 -> 0.45) took combined vocal-line
+proxy top-1/top-5 52.0/61.3% -> **57.0/62.7%** end-to-end at pool
+8,000 (held-out 59.3/64.0%, bad 35.0/41.7%; fresh top-5 dipped
+99 -> 96 while top-1 rose — see the caveat in
+`results/skip-gap-2026-12-22.md`). Rarity-weighted skip costs
+reached the same place and added nothing on top.
 
 ## How it works
 

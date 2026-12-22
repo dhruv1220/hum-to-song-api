@@ -13,7 +13,8 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.hook import find_hook
-from humto.match import (Matcher, OCTAVE_COST, _RefArrays, _align_cost_np,
+from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
+                         _RefArrays, _align_cost_np,
                          _align_costs_batched, _collapse, _pitch_cost,
                          _pitch_lut, _sub_cost, _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
@@ -102,6 +103,15 @@ class TestMatch(unittest.TestCase):
 
     def test_too_few_notes(self):
         self.assertEqual(self.matcher.identify(notes_from([60, 62])), [])
+
+    def test_ref_skip_cheaper_than_query_drop(self):
+        # Asymmetric gaps (2026-12-22): skipping reference intervals
+        # costs REF_SKIP_COST each, dropping query intervals GAP_COST.
+        # Query [2, 2] inside reference [2, 9, 9, 2]: two ref skips.
+        self.assertAlmostEqual(
+            align_cost([2, 2], [0, 0], [2, 9, 9, 2], [0] * 4),
+            2 * REF_SKIP_COST)
+        self.assertLess(REF_SKIP_COST, GAP_COST)
 
     def test_align_cost_exact_is_zero(self):
         self.assertEqual(align_cost([2, 2, -1], [0, 0, 0], [5, 2, 2, -1, 3], [0] * 5), 0.0)
