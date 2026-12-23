@@ -13,10 +13,18 @@ the .npz extension; ingest.py writes both.
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 
 from .melodies import Song
+
+
+def default_catalog_path() -> str:
+    """data/catalog.npz when present (fast load), else the JSONL."""
+    if os.path.exists("data/catalog.npz"):
+        return "data/catalog.npz"
+    return "data/catalog.jsonl"
 
 
 def load_catalog(path: str) -> list[Song]:

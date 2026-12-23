@@ -19,7 +19,7 @@ import time
 
 import numpy as np
 
-from humto.catalog import load_catalog
+from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.pitch import extract_notes
@@ -30,13 +30,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--seed", type=int, default=20261212)
-    ap.add_argument("--catalog", default="data/catalog.jsonl")
+    ap.add_argument("--catalog", default=None,
+                    help="default: data/catalog.npz if present, else .jsonl")
     ap.add_argument("--excerpt", choices=("random", "hook"), default="random",
                     help="random window (hard, unrealistic) or most-repeated "
                          "hook passage (what people actually hum)")
     args = ap.parse_args()
 
-    catalog = load_catalog(args.catalog)
+    catalog = load_catalog(args.catalog or default_catalog_path())
     matcher = Matcher(SEED_SONGS + catalog)
     rng = np.random.default_rng(args.seed)
     variants = (["good"] * 2 + ["bad"] * 2 + ["offkey"]) * (args.n // 5 + 1)
