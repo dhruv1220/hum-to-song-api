@@ -139,7 +139,7 @@ def _median_filter(v: np.ndarray, k: int = 5) -> np.ndarray:
 
 def segment_notes(
     times: np.ndarray, f0: np.ndarray, min_note_s: float = 0.05, max_gap_s: float = 0.09,
-    median_k: int = 5, flutter_s: float = 0.06
+    median_k: int = 5, flutter_s: float = 0.06, hysteresis: float = 0.20
 ) -> list[Note]:
     """Quantize an f0 track into notes.
 
@@ -168,7 +168,36 @@ def segment_notes(
     for run in runs:
         if len(run) >= 3:
             smooth[run] = _median_filter(midi_f[run], median_k)
-    quant = np.where(voiced, np.round(smooth), -1).astype(int)
+    if hysteresis > 0:
+        # Sticky semitone boundaries: drift near a boundary oscillates
+        # the rounded pitch (over-segmentation: extracted/performed
+        # note-count ratio 1.36-1.43 on bad/offkey proxy hums). Only
+        # leave the current semitone once the smoothed pitch is
+        # hysteresis beyond the boundary; large jumps switch
+        # immediately. State resets on unvoiced frames.
+        # hysteresis 0 -> 0.20 on 2026-12-23: two fresh vocal-line
+        # proxy sets (seeds 20261223/20261224, n=300, 12.7k catalog)
+        # candidate-restricted top-1/top-5 181/210 -> 196/229
+        # (performed-notes ceiling 200/230), end-to-end identify()
+        # 171/198 -> 186/206, note-count ratio 1.23-1.33 -> ~1.00.
+        # The de-flutter window alone could not do this (flutter
+        # 0.08-0.10 flat on the validation set; 0.12 eats real notes):
+        # the fix is boundary stickiness, not a longer time window.
+        # Median-k, min-note, cents-estimator and voicing-threshold
+        # variants were all flat (results/extraction-hysteresis-
+        # 2026-12-23.md).
+        quant = np.full(len(smooth), -1, dtype=int)
+        state: int | None = None
+        for i in range(len(smooth)):
+            if not voiced[i]:
+                state = None
+                continue
+            cand = int(round(smooth[i]))
+            if state is None or cand == state or abs(smooth[i] - state) > 0.5 + hysteresis:
+                state = cand
+            quant[i] = state
+    else:
+        quant = np.where(voiced, np.round(smooth), -1).astype(int)
 
     # Run-length encode (pitch, start_idx, end_idx_exclusive); -1 = unvoiced.
     segs: list[list] = []

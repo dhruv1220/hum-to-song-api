@@ -70,6 +70,24 @@ class TestPitch(unittest.TestCase):
         notes = segment_notes(times, f0)
         self.assertEqual([n.midi for n in notes], midis)
 
+    def test_hysteresis_stops_boundary_oscillation(self):
+        # A note sung ~50 cents sharp with vibrato straddles the
+        # semitone boundary: plain rounding fragments it into many
+        # notes (extracted/performed count 1.36-1.43 on bad/offkey
+        # proxy hums, 2026-12-23); sticky boundaries keep it one note
+        # while a real stepwise move still switches.
+        from humto.pitch import segment_notes
+        t = np.arange(200) * 0.01
+        drift = 60.45 + 0.15 * np.sin(2 * np.pi * 5 * t[:100])
+        step = np.full(50, 62.0)
+        tail = np.full(50, 60.0)
+        midi_f = np.concatenate([drift, step, tail])
+        f0 = 440.0 * 2 ** ((midi_f - 69) / 12)
+        plain = segment_notes(t, f0, hysteresis=0.0)
+        sticky = segment_notes(t, f0, hysteresis=0.20)
+        self.assertGreater(len(plain), 3)
+        self.assertEqual([n.midi for n in sticky], [60, 62, 60])
+
 
 class TestMatch(unittest.TestCase):
     def setUp(self):
