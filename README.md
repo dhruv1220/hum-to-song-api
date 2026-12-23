@@ -110,6 +110,19 @@ reached the same place and added nothing on top. Matcher cold start
 also fell ~10s -> 3.4s at 12.7k songs via vectorized features and
 integer-coded gram indexing, index identical
 (`results/cold-start-2026-12-22.md`).
+Session 12 (2026-12-23) closed most of the remaining extraction gap.
+On two fresh vocal-line proxy sets (n=300), extracted notes scored
+181/210 top-1/top-5 candidate-restricted vs a performed-notes
+ceiling of 200/230: bad/offkey hums over-segmented
+(extracted/performed note count 1.23–1.33) because drift near a
+semitone boundary oscillates the rounded pitch. Sticky boundaries —
+leave the current semitone only once the smoothed pitch is 0.20
+semitones past the boundary — take candidate-restricted to
+**196/229** and end-to-end `identify()` 171/198 -> **186/206**
+(top-1 57.0% -> 62.0%), note-count ratio ~1.00. A longer de-flutter
+window could not do this (flat on the validation set); median-k,
+min-note, cents-estimator and voicing-threshold variants were all
+flat (`results/extraction-hysteresis-2026-12-23.md`).
 
 ## How it works
 
@@ -169,9 +182,9 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [x] Prototype matcher (YIN + interval alignment)
 - [x] Synthesized-proxy benchmark harness
 - [x] MIDI-corpus catalog ingestion (Lakh clean_midi -> 12,687 songs after lead-track selection + melody/near-duplicate dedupe)
-- [ ] Catalog-scale accuracy: bad-hum extraction (fractional
-      matching shipped 2026-12-20; extraction of drifting pitch is
-      the next lever — performed 30% vs extracted 10% top-1 on bad)
+- [x] Catalog-scale accuracy: bad-hum extraction (fractional
+      matching 2026-12-20; sticky semitone boundaries 2026-12-23
+      closed most of the extracted-vs-performed gap on proxy hums)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
 - [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
