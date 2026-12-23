@@ -1,24 +1,44 @@
 #!/usr/bin/env python3
 """Identify a hummed/sung/whistled melody from a WAV file.
 
-Usage: python3 identify.py path/to/hum.wav [--top-k 5]
+Usage: python3 identify.py path/to/hum.wav [--top-k 5] [--catalog PATH]
+Searches the seed DB plus the ingested catalog when present
+(data/catalog.npz preferred, else data/catalog.jsonl; --catalog
+overrides, --catalog none for seed-only).
 For non-WAV audio, convert first: ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
+from humto.catalog import load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.pitch import extract_notes_from_wav
+
+
+def _catalog_songs(path: str | None) -> list:
+    if path == "none":
+        return []
+    candidates = [path] if path else ["data/catalog.npz", "data/catalog.jsonl"]
+    for candidate in candidates:
+        if candidate and os.path.exists(candidate):
+            songs = load_catalog(candidate)
+            print(f"catalog: {len(songs)} songs from {candidate}")
+            return songs
+    print("catalog: none found, seed DB only")
+    return []
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("wav")
     ap.add_argument("--top-k", type=int, default=5)
+    ap.add_argument("--catalog", default=None,
+                    help="catalog .npz/.jsonl path, or 'none' for seed-only")
     args = ap.parse_args()
 
     notes = extract_notes_from_wav(args.wav)
@@ -26,7 +46,8 @@ def main() -> int:
     if len(notes) < 3:
         print("too few notes to identify — hum 10-15s, one clear melodic line")
         return 1
-    for rank, m in enumerate(Matcher(SEED_SONGS).identify(notes, top_k=args.top_k), 1):
+    matcher = Matcher(SEED_SONGS + _catalog_songs(args.catalog))
+    for rank, m in enumerate(matcher.identify(notes, top_k=args.top_k), 1):
         print(f"{rank}. {m.song.title} [{m.song.segment}] "
               f"confidence={m.confidence:.2f} cost/interval={m.cost_per_interval:.2f}")
     return 0
