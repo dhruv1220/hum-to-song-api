@@ -100,6 +100,21 @@ class TestMatch(unittest.TestCase):
         self.assertEqual(top[0].song.id, "twinkle")
         self.assertGreater(top[0].confidence, 0.9)
 
+    def test_confidence_is_calibrated_softmax(self):
+        song = BY_ID["twinkle"]
+        exact = self.matcher.identify(
+            notes_from([m for m, _ in song.notes[:12]]), top_k=5)
+        confs = [m.confidence for m in exact]
+        self.assertTrue(all(0.0 <= c <= 1.0 for c in confs))
+        self.assertEqual(confs, sorted(confs, reverse=True))
+        self.assertLessEqual(sum(confs), 1.0 + 1e-9)
+        # A scrambled query fits nothing well and has no clear
+        # winner: top confidence must collapse vs the exact excerpt.
+        scrambled = self.matcher.identify(
+            notes_from([60, 71, 63, 78, 55, 69, 62, 74, 58, 66]),
+            top_k=5)
+        self.assertLess(scrambled[0].confidence, exact[0].confidence)
+
     def test_transposed_top1(self):
         song = BY_ID["fur-elise"]
         midis = [m - 7 for m, _ in song.notes[:14]]
