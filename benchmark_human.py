@@ -38,7 +38,7 @@ import time
 import urllib.request
 import uuid
 
-from humto.catalog import load_catalog
+from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.pitch import extract_notes_from_wav
@@ -126,15 +126,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("hum_dir")
     ap.add_argument("ground_truth_csv")
-    ap.add_argument("--catalog", default="data/catalog.jsonl")
+    ap.add_argument("--catalog", default=None,
+                    help="default: data/catalog.npz if present, else .jsonl")
     ap.add_argument("--out", default="results/human-gate.json")
     args = ap.parse_args()
 
     with open(args.ground_truth_csv, newline="") as f:
         truth = list(csv.DictReader(f))
     songs = list(SEED_SONGS)
-    if os.path.exists(args.catalog):
-        songs += load_catalog(args.catalog)
+    catalog_path = args.catalog or default_catalog_path()
+    if os.path.exists(catalog_path):
+        songs += load_catalog(catalog_path)
     matcher = Matcher(songs)
     acr = {k: os.environ.get(f"ACRCLOUD_{k}")
            for k in ("HOST", "ACCESS_KEY", "ACCESS_SECRET")}

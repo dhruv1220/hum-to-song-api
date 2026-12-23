@@ -14,7 +14,7 @@ import argparse
 import os
 import sys
 
-from humto.catalog import load_catalog
+from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.pitch import extract_notes_from_wav
@@ -23,7 +23,7 @@ from humto.pitch import extract_notes_from_wav
 def _catalog_songs(path: str | None) -> list:
     if path == "none":
         return []
-    candidates = [path] if path else ["data/catalog.npz", "data/catalog.jsonl"]
+    candidates = [path] if path else [default_catalog_path()]
     for candidate in candidates:
         if candidate and os.path.exists(candidate):
             songs = load_catalog(candidate)
