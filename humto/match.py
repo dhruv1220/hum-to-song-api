@@ -113,7 +113,7 @@ class Match:
     song: Song
     cost: float  # total alignment cost
     cost_per_interval: float
-    confidence: float  # 0..1, monotone in score
+    confidence: float  # softmax P(this candidate is the song), proxy-calibrated
     # Ranking score: cost_per_interval, plus a reference-length penalty
     # (Matcher.LENGTH_PENALTY, currently 0), minus a gram-overlap bonus
     # at catalog scale (Matcher.GRAM_BETA). Equals cost_per_interval on
@@ -525,6 +525,8 @@ class Matcher:
     # zero-gram impostors unpenalized, so 0.025 stands
     # (results/latency-lut-2026-12-21.md).
     GRAM_BETA = 0.025
+    # Softmax temperature for Match.confidence (see identify()).
+    CONFIDENCE_TEMPERATURE = 0.03
 
     def __init__(self, songs: list[Song]):
         self.songs = songs
@@ -670,7 +672,25 @@ class Matcher:
                 score -= self.GRAM_BETA * math.log1p(gram_scores.get(idx, 0.0))
             scored.append(
                 Match(song=self.songs[idx], cost=cost, cost_per_interval=cpi,
-                      confidence=1.0 / (1.0 + max(score, 0.0)), score=score)
+                      confidence=0.0, score=score)
             )
         scored.sort(key=lambda mt: mt.score)
+        if scored:
+            # Calibrated confidence: softmax over candidate scores.
+            # The top-1/top-2 margin is the strongest correctness
+            # signal (AUC 0.93 vs 0.78 for the top score alone), and
+            # softmax captures it for every rank. Temperature fitted
+            # 2026-12-23 on two fresh vocal-line proxy sets (n=300,
+            # catalog scale), cross-set Brier 0.079/0.105 vs
+            # 0.272/0.257 for the old 1/(1+score); accept-at-0.8
+            # precision 0.97-0.99 at ~0.48 accept rate. Proxy-fitted:
+            # refit on the human-hum gate set before quoting these
+            # probabilities to API customers
+            # (results/confidence-calibration-2026-12-23.md).
+            best = scored[0].score
+            weights = [math.exp(-(mt.score - best) / self.CONFIDENCE_TEMPERATURE)
+                       for mt in scored]
+            total = sum(weights)
+            for mt, w in zip(scored, weights):
+                mt.confidence = w / total
         return scored[:top_k]
