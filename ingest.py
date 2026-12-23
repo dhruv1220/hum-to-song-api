@@ -37,6 +37,8 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from humto.catalog import save_catalog_binary
+from humto.melodies import Song
 from humto.midi import extract_candidates, read_midi
 
 MIN_NOTES = 12
@@ -232,6 +234,15 @@ def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
     with open(out_path, "w") as out:
         for row in rows:
             out.write(json.dumps(row) + "\n")
+    # Binary sibling for cold start (humto/catalog.py): same songs,
+    # ~0.9s load instead of ~3.3s JSON parse at catalog scale.
+    if out_path.endswith(".jsonl"):
+        save_catalog_binary(out_path[: -len(".jsonl")] + ".npz", [
+            Song(id=r["id"], title=f"{r['title']} — {r['artist']}",
+                 segment=r["segment"],
+                 notes=tuple(map(tuple, r["notes"])), verified=False)
+            for r in rows
+        ])
     stats["seconds"] = round(time.time() - t0, 1)
     return stats
 

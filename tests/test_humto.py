@@ -474,6 +474,21 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(songs[0].title, "B — A")
         self.assertEqual(songs[0].notes[2], (67, 2.0))
 
+    def test_binary_catalog_roundtrip_exact(self):
+        from humto.catalog import load_catalog, save_catalog_binary
+        from humto.melodies import Song
+        songs = [
+            Song(id="a--b", title="B — A", segment="catalog",
+                 notes=((60, 0.492), (64, 1.0), (67, 2.0)), verified=False),
+            Song(id="c--d", title="D — C", segment="catalog",
+                 notes=(), verified=False),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "catalog.npz")
+            save_catalog_binary(path, songs)
+            loaded = load_catalog(path)
+        self.assertEqual(loaded, songs)
+
 
 class TestIngestDedupe(unittest.TestCase):
     def setUp(self):
