@@ -596,5 +596,112 @@ class TestLongestTolerantRun(unittest.TestCase):
             _longest_tolerant_run([2.0], np.empty(0, dtype=np.int64)), 0)
 
 
+class TestServer(unittest.TestCase):
+    """POST /v1/identify-hum over a real socket on an ephemeral port."""
+
+    @classmethod
+    def setUpClass(cls):
+        import http.client
+        import io
+        import threading
+        import wave as wave_mod
+
+        from humto.server import IdentifyServer
+
+        cls.http = http.client
+        cls.server = IdentifyServer(("127.0.0.1", 0), Matcher(SEED_SONGS),
+                                    api_keys={"test-key"})
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever,
+                                      daemon=True)
+        cls.thread.start()
+        # A synthesized good hum of Ode to Joy, as WAV bytes.
+        rng = np.random.default_rng(7)
+        audio, _ = synthesize_hum(BY_ID["ode-to-joy"], "good", rng)
+        buf = io.BytesIO()
+        with wave_mod.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            pcm = (np.clip(audio, -1, 1) * 32767).astype(np.int16)
+            w.writeframes(pcm.tobytes())
+        cls.hum_wav = buf.getvalue()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def request(self, method, path, body=None, headers=None):
+        import json as json_mod
+
+        conn = self.http.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        conn.request(method, path, body=body, headers=headers or {})
+        resp = conn.getresponse()
+        payload = json_mod.loads(resp.read())
+        conn.close()
+        return resp.status, payload
+
+    def test_healthz(self):
+        status, payload = self.request("GET", "/healthz")
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["songs"], len(SEED_SONGS))
+        self.assertEqual(payload["auth"], "api-key")
+
+    def test_identify_good_hum(self):
+        status, payload = self.request(
+            "POST", "/v1/identify-hum?top_k=3", body=self.hum_wav,
+            headers={"X-API-Key": "test-key"})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(payload["matches"]), 3)
+        self.assertEqual(payload["matches"][0]["id"], "ode-to-joy")
+        self.assertGreater(payload["matches"][0]["confidence"], 0.5)
+        self.assertGreaterEqual(payload["notes_extracted"], 3)
+
+    def test_auth_required(self):
+        status, payload = self.request("POST", "/v1/identify-hum",
+                                       body=self.hum_wav)
+        self.assertEqual(status, 401)
+        self.assertEqual(payload["error"]["code"], "unauthorized")
+        status, _ = self.request("POST", "/v1/identify-hum",
+                                 body=self.hum_wav,
+                                 headers={"X-API-Key": "wrong"})
+        self.assertEqual(status, 401)
+
+    def test_invalid_wav(self):
+        status, payload = self.request(
+            "POST", "/v1/identify-hum", body=b"not a wav",
+            headers={"X-API-Key": "test-key"})
+        self.assertEqual(status, 400)
+        self.assertEqual(payload["error"]["code"], "invalid_wav")
+
+    def test_too_few_notes(self):
+        import io
+        import wave as wave_mod
+
+        buf = io.BytesIO()
+        with wave_mod.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(np.zeros(SR * 2, dtype=np.int16).tobytes())
+        status, payload = self.request(
+            "POST", "/v1/identify-hum", body=buf.getvalue(),
+            headers={"X-API-Key": "test-key"})
+        self.assertEqual(status, 422)
+        self.assertEqual(payload["error"]["code"], "too_few_notes")
+
+    def test_bad_top_k_and_routes(self):
+        status, _ = self.request("POST", "/v1/identify-hum?top_k=99",
+                                 body=self.hum_wav,
+                                 headers={"X-API-Key": "test-key"})
+        self.assertEqual(status, 400)
+        status, _ = self.request("GET", "/nope")
+        self.assertEqual(status, 404)
+        status, _ = self.request("GET", "/v1/identify-hum")
+        self.assertEqual(status, 405)
+
+
 if __name__ == "__main__":
     unittest.main()
