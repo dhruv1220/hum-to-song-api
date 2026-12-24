@@ -131,7 +131,11 @@ by fitting one generic scale/arpeggio passage exactly, while the
 true alignment carries the hum's errors. Penalizing run-length
 fraction in a top-50 re-rank (`RUN_PENALTY=0.10`, catalog scale
 only) takes combined top-1/top-5 187/205 -> **190/207**, good hums
-untouched (`results/rerank-2026-12-24.md`).
+untouched (`results/rerank-2026-12-24.md`). The same session shipped
+the local API server (`serve.py`): `POST /v1/identify-hum` takes raw
+WAV bytes and returns ranked JSON with calibrated confidence,
+API-key auth via `HUMTO_API_KEYS`, stdlib-only — the demoable shape
+of the hosted API, ahead of the human-hum gate.
 
 ## How it works
 
@@ -178,6 +182,9 @@ untouched (`results/rerank-2026-12-24.md`).
 
 ```bash
 python3 identify.py path/to/hum.wav        # WAV, any sample rate, mono/stereo
+HUMTO_API_KEYS=dev-key python3 serve.py    # local API: POST /v1/identify-hum
+curl -X POST --data-binary @hum.wav -H "X-API-Key: dev-key" \
+    http://127.0.0.1:8000/v1/identify-hum  # raw WAV in, ranked JSON out
 python3 benchmark.py --n 50                # synthesized-proxy benchmark (seed DB)
 python3 benchmark_catalog.py --n 100 --excerpt hook   # catalog scale (needs data/catalog.jsonl)
 python3 -m unittest discover -s tests -v   # tests (stdlib unittest)
@@ -196,4 +203,6 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
       closed most of the extracted-vs-performed gap on proxy hums)
 - [ ] 50 human hums benchmark vs incumbent humming API (the gate)
 - [ ] Verified Bollywood catalog
-- [ ] Hosted API: `POST /v1/identify-hum`, API-key auth, free tier
+- [x] Local API server: `POST /v1/identify-hum`, API-key auth,
+      per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
+- [ ] Hosted API: deployment, free tier, billing, non-WAV decoding

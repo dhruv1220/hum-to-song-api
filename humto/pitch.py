@@ -31,9 +31,10 @@ class Note:
         return self.end - self.start
 
 
-def read_wav(path: str) -> tuple[np.ndarray, int]:
-    """Read a WAV file -> (mono float32 in [-1, 1], sample_rate)."""
-    with wave.open(path, "rb") as w:
+def read_wav(source) -> tuple[np.ndarray, int]:
+    """Read a WAV file (path or binary file object, e.g. an HTTP body
+    wrapped in io.BytesIO) -> (mono float32 in [-1, 1], sample_rate)."""
+    with wave.open(source, "rb") as w:
         sr = w.getframerate()
         n = w.getnframes()
         ch = w.getnchannels()
@@ -293,4 +294,12 @@ def extract_notes(x: np.ndarray, sr: int, **segment_kw) -> list[Note]:
 
 def extract_notes_from_wav(path: str) -> list[Note]:
     x, sr = read_wav(path)
+    return extract_notes(x, sr)
+
+
+def extract_notes_from_wav_bytes(data: bytes) -> list[Note]:
+    """extract_notes_from_wav for an in-memory WAV (API request body)."""
+    import io
+
+    x, sr = read_wav(io.BytesIO(data))
     return extract_notes(x, sr)
