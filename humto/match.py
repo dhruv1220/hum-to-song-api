@@ -248,6 +248,32 @@ def _variant_grams(q_int_f: list[float], band: float = 0.35) -> set[tuple]:
     return grams
 
 
+def _longest_tolerant_run(q_int: list[float], r_int: np.ndarray,
+                          tol: float = 0.6) -> int:
+    """Longest contiguous run where |query interval - ref interval| <= tol.
+
+    Used as an impostor penalty, counter-intuitively: at catalog scale
+    the top impostor usually fits one generic passage (a scale or
+    arpeggio figure shared by hundreds of songs) near-exactly, while
+    the true song's alignment carries the hum's errors, so the true
+    song's longest near-exact run is *shorter* than the impostor's
+    (true better in only 16% of top-1 misses, 2026-12-24). Penalizing
+    run length in the top-50 re-rank took two fresh vocal-line proxy
+    sets (n=300) top-1/top-5 187/205 -> 190/207, good hums untouched,
+    gains in bad/offkey (results/rerank-2026-12-24.md).
+    """
+    if not len(q_int) or not len(r_int):
+        return 0
+    match = np.abs(np.asarray(q_int)[:, None] - r_int[None, :]) <= tol
+    best = 0
+    run = np.zeros(match.shape[1], dtype=np.int64)
+    for i in range(match.shape[0]):
+        prev = np.concatenate(([0], run[:-1]))
+        run = np.where(match[i], prev + 1, 0)
+        best = max(best, int(run.max()))
+    return best
+
+
 def align_cost(q_int: list[float], q_rhy: list[float], r_int: list[int], r_rhy: list[float]) -> float:
     """Min cost of aligning the whole query to a contiguous reference span.
 
@@ -527,6 +553,17 @@ class Matcher:
     # zero-gram impostors unpenalized, so 0.025 stands
     # (results/latency-lut-2026-12-21.md).
     GRAM_BETA = 0.025
+    # Top-50 re-rank penalty per unit of longest-near-exact-run fraction
+    # (see _longest_tolerant_run): impostors fit generic passages
+    # exactly, true alignments carry hum errors. Swept 2026-12-24 on
+    # two fresh vocal-line proxy sets (n=300, catalog scale): plateau
+    # 0.08-0.10 both sets, 0.15 overshoots; 0.10 takes combined
+    # top-1/top-5 187/205 -> 190/207. Catalog scale only -- on a small
+    # curated DB an exact run is genuine evidence, not generic-passage
+    # luck. Logistic regression on candidate features independently
+    # learned the same sign (results/rerank-2026-12-24.md).
+    RUN_PENALTY = 0.10
+    RERANK_TOP = 50
     # Softmax temperature for Match.confidence (see identify()).
     CONFIDENCE_TEMPERATURE = 0.03
 
@@ -672,11 +709,23 @@ class Matcher:
             score = cpi + alpha * float(self._log_len_rel[idx])
             if gram_scores:
                 score -= self.GRAM_BETA * math.log1p(gram_scores.get(idx, 0.0))
-            scored.append(
-                Match(song=self.songs[idx], cost=cost, cost_per_interval=cpi,
-                      confidence=0.0, score=score)
-            )
-        scored.sort(key=lambda mt: mt.score)
+            scored.append((idx, Match(
+                song=self.songs[idx], cost=cost, cost_per_interval=cpi,
+                confidence=0.0, score=score)))
+        scored.sort(key=lambda pair: pair[1].score)
+        if self._index and len(scored) > 1:
+            # Impostor re-rank (see RUN_PENALTY): penalize the top
+            # candidates by their longest near-exact contiguous run
+            # fraction, then re-sort just that head. Tail scores are
+            # unchanged; a head candidate can only fall within the
+            # head, never below it.
+            head = scored[: self.RERANK_TOP]
+            for idx, mt in head:
+                run = _longest_tolerant_run(q_int, self._ref_np[idx].r_int)
+                mt.score += self.RUN_PENALTY * run / len(q_int)
+            head.sort(key=lambda pair: pair[1].score)
+            scored = head + scored[self.RERANK_TOP:]
+        scored = [mt for _, mt in scored]
         if scored:
             # Calibrated confidence: softmax over candidate scores.
             # The top-1/top-2 margin is the strongest correctness
