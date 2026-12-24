@@ -123,6 +123,15 @@ semitones past the boundary — take candidate-restricted to
 window could not do this (flat on the validation set); median-k,
 min-note, cents-estimator and voicing-threshold variants were all
 flat (`results/extraction-hysteresis-2026-12-23.md`).
+Session 13 (2026-12-24) attacked the impostor ranking loss (pool
+recall@8000 was already 295/300). On two fresh proxy sets (n=300),
+the top impostor's longest near-exact contiguous interval run is
+*longer* than the true song's in 84% of top-1 misses — impostors win
+by fitting one generic scale/arpeggio passage exactly, while the
+true alignment carries the hum's errors. Penalizing run-length
+fraction in a top-50 re-rank (`RUN_PENALTY=0.10`, catalog scale
+only) takes combined top-1/top-5 187/205 -> **190/207**, good hums
+untouched (`results/rerank-2026-12-24.md`).
 
 ## How it works
 

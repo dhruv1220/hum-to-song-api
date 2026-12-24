@@ -16,8 +16,8 @@ from humto.hook import find_hook
 from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
                          _RefArrays, _align_cost_np, _align_costs_batched,
                          _collapse, _decode_gram, _features, _gram_codes,
-                         _pitch_cost, _pitch_lut, _ref_features, _sub_cost,
-                         _variant_grams, align_cost)
+                         _longest_tolerant_run, _pitch_cost, _pitch_lut,
+                         _ref_features, _sub_cost, _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
@@ -354,9 +354,12 @@ class TestPrefilter(unittest.TestCase):
         midis = [m for m, _ in song.notes[:14]]
         top = matcher.identify(notes_from(midis, dur=0.25))
         self.assertEqual(top[0].song.id, "fur-elise")
-        # Catalog-scale ranking subtracts the gram-overlap bonus, so the
-        # exact excerpt's score sits below its pure DP cost per interval.
-        self.assertLess(top[0].score, top[0].cost_per_interval)
+        # Catalog-scale ranking subtracts the gram-overlap bonus and
+        # adds the impostor run penalty (this exact excerpt's run
+        # fraction is 1.0, so the full RUN_PENALTY applies); the bonus
+        # keeps the score below cost/interval + RUN_PENALTY.
+        self.assertLess(top[0].score,
+                        top[0].cost_per_interval + Matcher.RUN_PENALTY)
 
     def test_exhaustive_when_pool_cap_does_not_bind(self):
         # DB above the pre-filter floor but below the pool cap: a song
@@ -577,6 +580,20 @@ class TestSeedDb(unittest.TestCase):
         self.assertEqual(segments, {"pop", "classical", "bollywood", "folk"})
         for s in SEED_SONGS:
             self.assertGreaterEqual(len(s.notes), 7, s.id)
+
+
+class TestLongestTolerantRun(unittest.TestCase):
+    def test_exact_and_tolerant(self):
+        ref = np.array([2, 2, -4, 5, 5, -2])
+        self.assertEqual(_longest_tolerant_run([2.0, 2.0, -4.0], ref), 3)
+        # Within 0.6 semitones counts; 0.7 off breaks the run.
+        self.assertEqual(_longest_tolerant_run([2.5, 1.5, -3.5], ref), 3)
+        self.assertEqual(_longest_tolerant_run([2.7, 2.0, -4.0], ref), 2)
+        # Run must be contiguous in both sequences.
+        self.assertEqual(_longest_tolerant_run([5.0, -4.0], ref), 1)
+        self.assertEqual(_longest_tolerant_run([], ref), 0)
+        self.assertEqual(
+            _longest_tolerant_run([2.0], np.empty(0, dtype=np.int64)), 0)
 
 
 if __name__ == "__main__":
