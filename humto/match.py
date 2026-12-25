@@ -402,6 +402,91 @@ def _align_costs_batched(q_int: list[float], q_rhy: list[float],
     return out
 
 
+def _sub_run_fracs(q_int: list[float], q_rhy: list[float],
+                   refs: list[_RefArrays]) -> list[float]:
+    """Longest run of consecutive substitutions in the optimal alignment,
+    as a fraction of query length, per reference.
+
+    Same DP as _align_costs_batched (padded chunks), but every row is
+    kept so the optimal path can be backtraced (ties prefer
+    substitution, then query-drop, then reference-skip). Used as an
+    impostor penalty alongside _longest_tolerant_run: an impostor
+    typically aligns one generic passage with zero edits, while the
+    true alignment is interrupted by the hum's dropped/merged notes,
+    so the true song's longest uninterrupted substitution run is
+    *shorter* (true better in only 14% of top-1 misses where it was
+    in the top-50, 2026-12-25). Penalizing it in the top-50 re-rank
+    (Matcher.SUBRUN_PENALTY) took three fresh vocal-line proxy sets
+    (n=447) top-1/top-5 284/315 -> 286/318, good hums untouched
+    (results/align-rerank-2026-12-25.md). Batched over the re-rank
+    head, so it costs milliseconds per query, not a DP per candidate.
+    """
+    m = len(q_int)
+    if m == 0:
+        return [0.0] * len(refs)
+    lo = min([0] + [r.r_min for r in refs])
+    hi = max([0] + [r.r_max for r in refs])
+    luts = [_pitch_lut(qi, lo, hi) for qi in q_int]
+    drop_costs = [REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
+                  for qi in q_int]
+    out = [0.0] * len(refs)
+    for c0 in range(0, len(refs), 64):
+        chunk = refs[c0:c0 + 64]
+        width = max(1, max(len(r.r_int) for r in chunk))
+        r_int = np.zeros((len(chunk), width), dtype=np.int64)
+        r_rhy = np.zeros((len(chunk), width))
+        prefix_skip = np.zeros((len(chunk), width + 1))
+        lens = np.zeros(len(chunk), dtype=np.int64)
+        for row, ref in enumerate(chunk):
+            n = len(ref.r_int)
+            lens[row] = n
+            r_int[row, :n] = ref.r_int
+            r_rhy[row, :n] = ref.r_rhy
+            prefix_skip[row, :n + 1] = ref.prefix_skip
+            prefix_skip[row, n + 1:] = ref.prefix_skip[n]
+        pad = np.arange(width)[None, :] >= lens[:, None]
+        r_shift = r_int - lo
+        rows = np.zeros((m + 1, len(chunk), width + 1))
+        subs = np.empty((m, len(chunk), width))
+        for i in range(m):
+            sub = luts[i][r_shift] + RHYTHM_WEIGHT * np.minimum(
+                np.abs(q_rhy[i] - r_rhy), 1.5)
+            sub[pad] = np.inf
+            subs[i] = sub
+            base = np.empty((len(chunk), width + 1))
+            base[:, 0] = GAP_COST * (i + 1)
+            base[:, 1:] = np.minimum(rows[i, :, :-1] + sub,
+                                     rows[i, :, 1:] + drop_costs[i])
+            rows[i + 1] = prefix_skip + np.minimum.accumulate(
+                base - prefix_skip, axis=1)
+        for row, ref in enumerate(chunk):
+            n = int(lens[row])
+            if n == 0:
+                continue
+            j = int(np.argmin(rows[m, row, :n + 1]))
+            i, best, run = m, 0, 0
+            while i > 0:
+                cur = rows[i, row, j]
+                if j > 0 and abs(cur - (rows[i - 1, row, j - 1]
+                                        + subs[i - 1, row, j - 1])) < 1e-9:
+                    run += 1
+                    best = max(best, run)
+                    i -= 1
+                    j -= 1
+                elif abs(cur - (rows[i - 1, row, j]
+                                + drop_costs[i - 1])) < 1e-9:
+                    run = 0
+                    i -= 1
+                elif j > 0:  # reference skip
+                    run = 0
+                    j -= 1
+                else:
+                    run = 0
+                    i -= 1
+            out[c0 + row] = best / m
+    return out
+
+
 def _ref_features(notes) -> tuple[np.ndarray, np.ndarray]:
     """Collapsed (intervals, rhythms) for one reference, vectorized.
 
@@ -563,6 +648,18 @@ class Matcher:
     # luck. Logistic regression on candidate features independently
     # learned the same sign (results/rerank-2026-12-24.md).
     RUN_PENALTY = 0.10
+    # Companion penalty per unit of longest uninterrupted-substitution
+    # run fraction in the optimal alignment (see _sub_run_fracs): the
+    # alignment-aware version of the same impostor mechanism -- a
+    # generic passage fits with zero edits, the true alignment is
+    # interrupted by dropped/merged notes. Swept 2026-12-25 on two
+    # fresh vocal-line proxy sets (plateau 0.02-0.03 top-1, 0.02-0.10
+    # top-5), pre-registered at 0.03 and validated on a third fresh
+    # set (87 -> 88 top-1, top-5 held); combined n=447 top-1/top-5
+    # 284/315 -> 286/318, good hums untouched, gains in bad/offkey.
+    # Catalog scale only, same head as RUN_PENALTY
+    # (results/align-rerank-2026-12-25.md).
+    SUBRUN_PENALTY = 0.03
     RERANK_TOP = 50
     # Softmax temperature for Match.confidence (see identify()).
     CONFIDENCE_TEMPERATURE = 0.03
@@ -720,9 +817,12 @@ class Matcher:
             # unchanged; a head candidate can only fall within the
             # head, never below it.
             head = scored[: self.RERANK_TOP]
-            for idx, mt in head:
+            sub_runs = _sub_run_fracs(
+                q_int, q_rhy, [self._ref_np[idx] for idx, _ in head])
+            for (idx, mt), sub_run in zip(head, sub_runs):
                 run = _longest_tolerant_run(q_int, self._ref_np[idx].r_int)
-                mt.score += self.RUN_PENALTY * run / len(q_int)
+                mt.score += (self.RUN_PENALTY * run / len(q_int)
+                             + self.SUBRUN_PENALTY * sub_run)
             head.sort(key=lambda pair: pair[1].score)
             scored = head + scored[self.RERANK_TOP:]
         scored = [mt for _, mt in scored]
