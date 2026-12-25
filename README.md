@@ -136,6 +136,19 @@ the local API server (`serve.py`): `POST /v1/identify-hum` takes raw
 WAV bytes and returns ranked JSON with calibrated confidence,
 API-key auth via `HUMTO_API_KEYS`, stdlib-only — the demoable shape
 of the hosted API, ahead of the human-hum gate.
+Session 14 (2026-12-25) backtraced the DP alignment itself on three
+fresh proxy sets (n=447): impostor alignments are cleaner than the
+true song's on nearly every feature (fewer drops/skips, smaller
+errors — true better in only 14–33% of top-1 misses), and logreg on
+alignment features overfit cross-set again. One feature held in both
+fit directions and on a pre-registered third-set validation: the
+longest *uninterrupted substitution run* (impostors align a generic
+passage with zero edits; true alignments are interrupted by
+dropped/merged notes). `SUBRUN_PENALTY=0.03` in the same top-50
+re-rank takes combined top-1/top-5 284/315 -> **286/318**, good hums
+untouched (`results/align-rerank-2026-12-25.md`). The remaining big
+loss is outside re-rank reach: true song ranked >200 or not in the
+pool in ~16% of queries.
 
 ## How it works
 

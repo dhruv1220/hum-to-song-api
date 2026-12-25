@@ -17,7 +17,8 @@ from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
                          _RefArrays, _align_cost_np, _align_costs_batched,
                          _collapse, _decode_gram, _features, _gram_codes,
                          _longest_tolerant_run, _pitch_cost, _pitch_lut,
-                         _ref_features, _sub_cost, _variant_grams, align_cost)
+                         _ref_features, _sub_cost, _sub_run_fracs,
+                         _variant_grams, align_cost)
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
@@ -594,6 +595,45 @@ class TestLongestTolerantRun(unittest.TestCase):
         self.assertEqual(_longest_tolerant_run([], ref), 0)
         self.assertEqual(
             _longest_tolerant_run([2.0], np.empty(0, dtype=np.int64)), 0)
+
+
+class TestSubRunFracs(unittest.TestCase):
+    """Backtraced longest uninterrupted-substitution run (2026-12-25)."""
+
+    def test_exact_match_is_full_run(self):
+        ref = _RefArrays([2, 2, -4, 5], [0.0] * 4)
+        self.assertEqual(
+            _sub_run_fracs([2.0, 2.0, -4.0, 5.0], [0.0] * 4, [ref]), [1.0])
+
+    def test_ref_skip_interrupts_run(self):
+        # Extra reference interval in the middle: optimal path skips it
+        # (0.45) rather than substituting badly, splitting the run 2/2.
+        ref = _RefArrays([2, 2, 9, -4, 5], [0.0] * 5)
+        frac = _sub_run_fracs([2.0, 2.0, -4.0, 5.0], [0.0] * 4, [ref])[0]
+        self.assertEqual(frac, 0.5)
+
+    def test_empty_ref_and_query(self):
+        empty = _RefArrays([], [])
+        ref = _RefArrays([2, -2], [0.0, 0.0])
+        self.assertEqual(_sub_run_fracs([2.0], [0.0], [empty, ref]),
+                         [0.0, 1.0])
+        self.assertEqual(_sub_run_fracs([], [], [ref]), [0.0])
+
+    def test_batched_matches_single_on_random(self):
+        rng = np.random.default_rng(20261225)
+        refs = []
+        for _ in range(80):  # > one 64-chunk, varied lengths incl. empty
+            n = int(rng.integers(0, 60))
+            refs.append(_RefArrays(
+                rng.integers(-12, 13, size=n).tolist(),
+                rng.normal(0, 0.5, size=n).tolist()))
+        q_int = (rng.integers(-7, 8, size=18)
+                 + rng.normal(0, 0.3, size=18)).tolist()
+        q_rhy = rng.normal(0, 0.5, size=18).tolist()
+        batched = _sub_run_fracs(q_int, q_rhy, refs)
+        singles = [_sub_run_fracs(q_int, q_rhy, [r])[0] for r in refs]
+        self.assertEqual(batched, singles)
+        self.assertTrue(all(0.0 <= f <= 1.0 for f in batched))
 
 
 class TestServer(unittest.TestCase):
