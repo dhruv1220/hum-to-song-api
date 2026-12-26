@@ -402,10 +402,45 @@ def _align_costs_batched(q_int: list[float], q_rhy: list[float],
     return out
 
 
+# Pairwise-logistic residual re-rank coefficients (raw feature units),
+# trained 2026-12-26 on three cached vocal-line proxy sets (seeds
+# 20261229/30/31, n=447; lambda by leave-one-set-out, LOSO top-1/top-5
+# 290/319 vs shipped-key 286/318) and validated once on two fresh sets
+# (seeds 20261232/33, n=297): head top-1/top-5 192/219 -> 196/224.
+# Sessions 13/14 logreg overfit at n=300; the residual form (learned
+# correction on top of the shipped key, not a replacement score) at
+# n=447 generalized. Largest terms: reward mean |deviation| and
+# near-substitution fraction (true alignments carry larger, coherent
+# errors -- the impostor fits cleaner), penalize rhythm mismatch per
+# substitution and reward larger aligned reference intervals.
+# Proxy-fitted: refit on the human-hum gate set
+# (results/rerank-residual-2026-12-26.md).
+RESIDUAL_COEFS = {
+    "sub_frac": -0.012938, "drop_frac": 0.012938,
+    "skip_per_m": 0.073166, "span_per_m": 0.031148,
+    "mean_abs_dev": -0.183167, "frac_sub_near": -0.113904,
+    "frac_sub_bad": 0.029497, "dev_coherence": 0.029245,
+    "mean_sub_cost": 0.122759, "rhythm_per_sub": 0.417263,
+    "sub_cost_share": -0.008090, "skip_cost_share": -0.112001,
+    "mean_abs_ref_int": -0.019478, "octave_frac": -0.433341,
+    "flip_frac": 0.084394, "head_tail_drop_frac": -0.055161,
+    "signed_dev_mean": 0.030957,
+}
+
+
 def _sub_run_fracs(q_int: list[float], q_rhy: list[float],
                    refs: list[_RefArrays]) -> list[float]:
-    """Longest run of consecutive substitutions in the optimal alignment,
-    as a fraction of query length, per reference.
+    return _head_alignment(q_int, q_rhy, refs)[0]
+
+
+def _head_alignment(q_int: list[float], q_rhy: list[float],
+                    refs: list[_RefArrays]
+                    ) -> tuple[list[float], list[float]]:
+    """(sub-run fractions, residual re-rank terms) per reference.
+
+    Longest run of consecutive substitutions in the optimal alignment,
+    as a fraction of query length, plus the RESIDUAL_COEFS dot product
+    over alignment-path features from the same backtrace.
 
     Same DP as _align_costs_batched (padded chunks), but every row is
     kept so the optimal path can be backtraced (ties prefer
@@ -423,13 +458,14 @@ def _sub_run_fracs(q_int: list[float], q_rhy: list[float],
     """
     m = len(q_int)
     if m == 0:
-        return [0.0] * len(refs)
+        return [0.0] * len(refs), [0.0] * len(refs)
     lo = min([0] + [r.r_min for r in refs])
     hi = max([0] + [r.r_max for r in refs])
     luts = [_pitch_lut(qi, lo, hi) for qi in q_int]
     drop_costs = [REPEAT_GAP_COST if abs(qi) < 0.5 else GAP_COST
                   for qi in q_int]
     out = [0.0] * len(refs)
+    residuals = [0.0] * len(refs)
     for c0 in range(0, len(refs), 64):
         chunk = refs[c0:c0 + 64]
         width = max(1, max(len(r.r_int) for r in chunk))
@@ -464,27 +500,101 @@ def _sub_run_fracs(q_int: list[float], q_rhy: list[float],
             if n == 0:
                 continue
             j = int(np.argmin(rows[m, row, :n + 1]))
+            j_end = j
+            total = float(rows[m, row, j])
             i, best, run = m, 0, 0
+            sub_ops: list[tuple[int, int]] = []
+            n_drop = n_skip = 0
+            skip_cost_total = 0.0
             while i > 0:
                 cur = rows[i, row, j]
                 if j > 0 and abs(cur - (rows[i - 1, row, j - 1]
                                         + subs[i - 1, row, j - 1])) < 1e-9:
                     run += 1
                     best = max(best, run)
+                    sub_ops.append((i - 1, j - 1))
                     i -= 1
                     j -= 1
                 elif abs(cur - (rows[i - 1, row, j]
                                 + drop_costs[i - 1])) < 1e-9:
                     run = 0
+                    n_drop += 1
                     i -= 1
                 elif j > 0:  # reference skip
                     run = 0
+                    n_skip += 1
+                    skip_cost_total += (REPEAT_GAP_COST
+                                        if int(ref.r_int[j - 1]) == 0
+                                        else REF_SKIP_COST)
                     j -= 1
                 else:
                     run = 0
+                    n_drop += 1
                     i -= 1
             out[c0 + row] = best / m
-    return out
+            residuals[c0 + row] = _residual_term(
+                q_int, q_rhy, ref, sub_ops, n_drop, n_skip,
+                j_end - j, total, skip_cost_total,
+                [float(subs[qi, row, rj]) for qi, rj in sub_ops])
+    return out, residuals
+
+
+def _residual_term(q_int, q_rhy, ref, sub_ops, n_drop, n_skip, span,
+                   total, skip_cost_total, sub_costs) -> float:
+    """RESIDUAL_COEFS dot alignment-path features (see RESIDUAL_COEFS).
+
+    Feature definitions are exactly the training ones
+    (exp_align14.align_features); the offline validation script pins
+    production residuals to the trained model on the fresh sets.
+    """
+    m = len(q_int)
+    n_sub = len(sub_ops)
+    if n_sub:
+        devs = np.array([q_int[qi] - int(ref.r_int[rj])
+                         for qi, rj in sub_ops], dtype=float)
+        devs_fold = devs - 12 * np.round(devs / 12)
+        abs_dev = np.abs(devs_fold)
+        mean_abs_dev = float(abs_dev.mean())
+        feats = {
+            "mean_abs_dev": mean_abs_dev,
+            "frac_sub_near": float((abs_dev <= 0.6).mean()),
+            "frac_sub_bad": float((abs_dev > 1.5).mean()),
+            "dev_coherence": (abs(float(devs_fold.mean())) / mean_abs_dev
+                              if mean_abs_dev > 1e-9 else 1.0),
+            "mean_sub_cost": float(np.mean(sub_costs)),
+            "rhythm_per_sub": float(np.mean([
+                RHYTHM_WEIGHT * min(abs(q_rhy[qi] - float(ref.r_rhy[rj])),
+                                    1.5)
+                for qi, rj in sub_ops])),
+            "mean_abs_ref_int": float(np.mean(
+                [abs(int(ref.r_int[rj])) for _, rj in sub_ops])),
+            "octave_frac": float((np.abs(devs - devs_fold) > 6).mean()),
+            "flip_frac": float(np.mean([
+                abs(q_int[qi]) > 0.5 and int(ref.r_int[rj]) != 0
+                and (q_int[qi] > 0) != (int(ref.r_int[rj]) > 0)
+                for qi, rj in sub_ops])),
+            "signed_dev_mean": float(devs_fold.mean()),
+            "sub_cost_share": (float(np.sum(sub_costs)) / total
+                               if total > 1e-9 else 0.0),
+        }
+    else:
+        feats = {k: 0.0 for k in (
+            "mean_abs_dev", "frac_sub_near", "frac_sub_bad",
+            "dev_coherence", "mean_sub_cost", "rhythm_per_sub",
+            "mean_abs_ref_int", "octave_frac", "flip_frac",
+            "signed_dev_mean", "sub_cost_share")}
+    matched_q = {qi for qi, _ in sub_ops}
+    feats.update({
+        "sub_frac": n_sub / m,
+        "drop_frac": n_drop / m,
+        "skip_per_m": n_skip / m,
+        "span_per_m": span / m,
+        "skip_cost_share": (skip_cost_total / total
+                            if total > 1e-9 else 0.0),
+        "head_tail_drop_frac": sum(
+            1 for qi in (0, m - 1) if qi not in matched_q) / 2.0,
+    })
+    return sum(RESIDUAL_COEFS[k] * v for k, v in feats.items())
 
 
 def _ref_features(notes) -> tuple[np.ndarray, np.ndarray]:
@@ -817,12 +927,14 @@ class Matcher:
             # unchanged; a head candidate can only fall within the
             # head, never below it.
             head = scored[: self.RERANK_TOP]
-            sub_runs = _sub_run_fracs(
+            sub_runs, residuals = _head_alignment(
                 q_int, q_rhy, [self._ref_np[idx] for idx, _ in head])
-            for (idx, mt), sub_run in zip(head, sub_runs):
+            for (idx, mt), sub_run, residual in zip(
+                    head, sub_runs, residuals):
                 run = _longest_tolerant_run(q_int, self._ref_np[idx].r_int)
                 mt.score += (self.RUN_PENALTY * run / len(q_int)
-                             + self.SUBRUN_PENALTY * sub_run)
+                             + self.SUBRUN_PENALTY * sub_run
+                             + residual)
             head.sort(key=lambda pair: pair[1].score)
             scored = head + scored[self.RERANK_TOP:]
         scored = [mt for _, mt in scored]

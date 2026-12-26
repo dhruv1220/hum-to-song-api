@@ -303,3 +303,78 @@ def extract_notes_from_wav_bytes(data: bytes) -> list[Note]:
 
     x, sr = read_wav(io.BytesIO(data))
     return extract_notes(x, sr)
+
+
+# Phone recordings are m4a/aac, browsers send webm/opus, voice notes
+# are ogg -- almost nobody hums into a WAV. WAV is parsed natively;
+# anything else is decoded through ffmpeg when present (2026-12-26),
+# so the API accepts what clients actually send. The decode is capped
+# (first MAX_DECODE_S seconds, 16 kHz mono) and time-boxed: the input
+# is untrusted, hums are 10-15 s, and a hostile or accidental hour-long
+# upload must not pin a worker.
+MAX_DECODE_S = 60
+DECODE_TIMEOUT_S = 20
+
+
+def decode_audio_bytes(data: bytes) -> tuple[np.ndarray, int]:
+    """Audio bytes in any common container -> (mono float32, sr).
+
+    WAV fast path (no subprocess); otherwise ffmpeg decode to
+    16 kHz mono PCM. Raises ValueError with a
+    client-actionable message when the bytes are not decodable audio
+    or ffmpeg is unavailable.
+    """
+    import io
+    import shutil
+    import subprocess
+
+    try:
+        return read_wav(io.BytesIO(data))
+    except (wave.Error, EOFError, ValueError):
+        pass
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise ValueError(
+            "not a WAV file and ffmpeg is not installed to decode it; "
+            "send WAV, or install ffmpeg for m4a/mp3/ogg/webm support")
+    # Temp-file input, raw s16le output: mp4/m4a demuxing needs a
+    # seekable input (moov atom at end of phone recordings breaks
+    # pipe demux), and ffmpeg cannot seek a pipe to patch WAV header
+    # sizes, so piped WAV would report 0 frames.
+    import os
+    import tempfile
+
+    fd, tmp = tempfile.mkstemp(prefix="humto-decode-")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        proc = subprocess.run(
+            [ffmpeg, "-v", "error", "-i", tmp,
+             "-t", str(MAX_DECODE_S), "-ac", "1", "-ar", "16000",
+             "-f", "s16le", "pipe:1"],
+            capture_output=True, timeout=DECODE_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        raise ValueError(
+            f"audio decode timed out after {DECODE_TIMEOUT_S}s; "
+            "send a 10-15s hum") from None
+    finally:
+        os.unlink(tmp)
+    if proc.returncode != 0 or len(proc.stdout) < 2:
+        raise ValueError(
+            "could not decode audio (expected WAV, m4a, mp3, ogg, or "
+            "webm of a 10-15s hum)")
+    x = np.frombuffer(proc.stdout[:len(proc.stdout) // 2 * 2],
+                      dtype=np.int16).astype(np.float32) / 32768.0
+    return np.ascontiguousarray(x), 16000
+
+
+def extract_notes_from_audio_bytes(data: bytes) -> list[Note]:
+    """extract_notes for in-memory audio in any common container."""
+    x, sr = decode_audio_bytes(data)
+    return extract_notes(x, sr)
+
+
+def extract_notes_from_audio(path: str) -> list[Note]:
+    """extract_notes for an audio file in any common container."""
+    with open(path, "rb") as f:
+        return extract_notes_from_audio_bytes(f.read())

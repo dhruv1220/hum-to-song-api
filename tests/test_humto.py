@@ -709,12 +709,43 @@ class TestServer(unittest.TestCase):
                                  headers={"X-API-Key": "wrong"})
         self.assertEqual(status, 401)
 
-    def test_invalid_wav(self):
+    def test_invalid_audio(self):
         status, payload = self.request(
-            "POST", "/v1/identify-hum", body=b"not a wav",
+            "POST", "/v1/identify-hum", body=b"not audio at all",
             headers={"X-API-Key": "test-key"})
         self.assertEqual(status, 400)
-        self.assertEqual(payload["error"]["code"], "invalid_wav")
+        self.assertEqual(payload["error"]["code"], "invalid_audio")
+
+    def test_identify_m4a_and_mp3(self):
+        # Phone hums are m4a, not WAV: the API decodes via ffmpeg.
+        import shutil
+        import subprocess
+
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg not installed")
+        import os
+        import tempfile
+
+        for ext, codec in (("m4a", "aac"), ("mp3", "libmp3lame")):
+            # Encode via a temp file: the mp4 muxer needs a seekable
+            # output (decoding from a pipe, the production path, is fine).
+            with tempfile.TemporaryDirectory() as td:
+                src = os.path.join(td, "hum.wav")
+                dst = os.path.join(td, f"hum.{ext}")
+                with open(src, "wb") as f:
+                    f.write(self.hum_wav)
+                proc = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-y", "-i", src,
+                     "-c:a", codec, dst],
+                    capture_output=True, timeout=30)
+                self.assertEqual(proc.returncode, 0, proc.stderr[:200])
+                with open(dst, "rb") as f:
+                    body = f.read()
+            status, payload = self.request(
+                "POST", "/v1/identify-hum?top_k=3", body=body,
+                headers={"X-API-Key": "test-key"})
+            self.assertEqual(status, 200, payload)
+            self.assertEqual(payload["matches"][0]["id"], "ode-to-joy")
 
     def test_too_few_notes(self):
         import io
