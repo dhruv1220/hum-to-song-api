@@ -50,7 +50,7 @@ def main() -> int:
     server = IdentifyServer((args.host, args.port), matcher, api_keys=keys)
     print(f"hum-to-song API on http://{args.host}:{args.port} "
           f"({len(songs)} songs, auth={'api-key' if keys else 'open'})")
-    print("POST /v1/identify-hum with raw WAV bytes; GET /healthz")
+    print("POST /v1/identify-hum with raw audio bytes (WAV/m4a/mp3/ogg/webm); GET /healthz")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

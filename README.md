@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-22)
+## Status (2026-12-26)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -148,7 +148,14 @@ dropped/merged notes). `SUBRUN_PENALTY=0.03` in the same top-50
 re-rank takes combined top-1/top-5 284/315 -> **286/318**, good hums
 untouched (`results/align-rerank-2026-12-25.md`). The remaining big
 loss is outside re-rank reach: true song ranked >200 or not in the
-pool in ~16% of queries.
+pool in ~16% of queries. Session 15 (2026-12-26) trained a pairwise
+logistic *residual* on alignment-path features over the three cached
+proxy sets (n=447, lambda by leave-one-set-out) — where session
+13/14 logreg overfit at n=300, the residual form generalized: on two
+fresh sets (n=297) head top-1/top-5 192/219 -> **196/224**
+(`results/rerank-residual-2026-12-26.md`). The API/CLI/gate benchmark
+also accept m4a/mp3/ogg/webm now (ffmpeg decode; WAV native) —
+phone hums are not WAV.
 
 ## How it works
 
@@ -194,17 +201,17 @@ pool in ~16% of queries.
 ## Try it
 
 ```bash
-python3 identify.py path/to/hum.wav        # WAV, any sample rate, mono/stereo
+python3 identify.py path/to/hum.m4a        # WAV native; m4a/mp3/ogg/webm via ffmpeg
 HUMTO_API_KEYS=dev-key python3 serve.py    # local API: POST /v1/identify-hum
-curl -X POST --data-binary @hum.wav -H "X-API-Key: dev-key" \
-    http://127.0.0.1:8000/v1/identify-hum  # raw WAV in, ranked JSON out
+curl -X POST --data-binary @hum.m4a -H "X-API-Key: dev-key" \
+    http://127.0.0.1:8000/v1/identify-hum  # raw audio in, ranked JSON out
 python3 benchmark.py --n 50                # synthesized-proxy benchmark (seed DB)
 python3 benchmark_catalog.py --n 100 --excerpt hook   # catalog scale (needs data/catalog.jsonl)
 python3 -m unittest discover -s tests -v   # tests (stdlib unittest)
 ```
 
-Requires Python 3.10+ and numpy. For non-WAV audio:
-`ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav`.
+Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
+(m4a/mp3/ogg/webm decode, capped at 60s).
 
 ## Roadmap
 
@@ -218,4 +225,5 @@ Requires Python 3.10+ and numpy. For non-WAV audio:
 - [ ] Verified Bollywood catalog
 - [x] Local API server: `POST /v1/identify-hum`, API-key auth,
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
-- [ ] Hosted API: deployment, free tier, billing, non-WAV decoding
+- [x] Non-WAV decoding: m4a/mp3/ogg/webm via ffmpeg (2026-12-26)
+- [ ] Hosted API: deployment, free tier, billing

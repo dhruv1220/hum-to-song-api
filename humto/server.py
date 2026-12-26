@@ -1,11 +1,11 @@
 """HTTP API for hum identification: POST /v1/identify-hum.
 
 Stdlib-only (http.server) so the prototype is demoable to design
-partners with zero new dependencies: send raw WAV bytes, get ranked
+partners with zero new dependencies: send raw audio bytes (WAV natively; m4a/mp3/ogg/webm via ffmpeg), get ranked
 song candidates with calibrated confidence as JSON. This is the local
 shape of the hosted API in the product brief -- API-key auth and
-per-key usage counting are in; billing, rate limiting, and non-WAV
-decoding (ffmpeg upstream) are hosted-deployment concerns, not here.
+per-key usage counting are in; billing and rate limiting are hosted-deployment concerns, not here.
+Non-WAV decoding goes through ffmpeg when present (humto.pitch).
 
     curl -X POST --data-binary @hum.wav -H "X-API-Key: $KEY" \
         "http://localhost:8000/v1/identify-hum?top_k=5"
@@ -22,12 +22,11 @@ import hmac
 import json
 import threading
 import time
-import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .match import Matcher
-from .pitch import extract_notes_from_wav_bytes
+from .pitch import extract_notes_from_audio_bytes
 
 MAX_BODY_BYTES = 25 * 1024 * 1024  # ~13 min of 16kHz mono 16-bit; hums are 10-15s
 MAX_TOP_K = 20
@@ -81,7 +80,7 @@ class _Handler(BaseHTTPRequestHandler):
             })
         elif path == "/v1/identify-hum":
             self._error(405, "method_not_allowed",
-                        "POST WAV bytes to /v1/identify-hum")
+                        "POST audio bytes (WAV/m4a/mp3/ogg/webm) to /v1/identify-hum")
         else:
             self._error(404, "not_found", f"no route for {path}")
 
@@ -108,7 +107,7 @@ class _Handler(BaseHTTPRequestHandler):
         length = self.headers.get("Content-Length")
         if length is None:
             self._error(411, "length_required",
-                        "send the WAV as the request body with Content-Length")
+                        "send the audio as the request body with Content-Length")
             return
         try:
             length = int(length)
@@ -118,17 +117,15 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if length > self.server.max_body_bytes:
             self._error(413, "body_too_large",
-                        f"WAV body exceeds {self.server.max_body_bytes} bytes; "
+                        f"body exceeds {self.server.max_body_bytes} bytes; "
                         "hum 10-15s")
             return
         body = self.rfile.read(length)
         t0 = time.time()
         try:
-            notes = extract_notes_from_wav_bytes(body)
-        except (wave.Error, EOFError, ValueError) as e:
-            self._error(400, "invalid_wav",
-                        f"could not parse WAV body: {e}. For non-WAV audio, "
-                        "convert first: ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav")
+            notes = extract_notes_from_audio_bytes(body)
+        except ValueError as e:
+            self._error(400, "invalid_audio", str(e))
             return
         if len(notes) < 3:
             self._error(422, "too_few_notes",

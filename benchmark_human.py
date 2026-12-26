@@ -20,8 +20,8 @@ ACRCloud top-1 on the human set, or stop before the hosted API.
 
 Usage:
     python3 benchmark_human.py hums/ hums/ground_truth.csv [--out results/human-gate.json]
-WAV only; convert phone recordings first:
-    ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav
+WAV natively; m4a/mp3/ogg/webm via ffmpeg when present -- phone
+recordings go in as-is, no conversion step.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ import uuid
 from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.pitch import extract_notes_from_wav
+from humto.pitch import extract_notes_from_audio
 
 
 def _norm(text: str) -> str:
@@ -147,7 +147,7 @@ def main() -> int:
     rows = []
     for t in truth:
         path = os.path.join(args.hum_dir, t["file"])
-        notes = extract_notes_from_wav(path)
+        notes = extract_notes_from_audio(path)
         top = matcher.identify(notes, top_k=5)
         proto_titles = [m.song.title for m in top]
         row = {

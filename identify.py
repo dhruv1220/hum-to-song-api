@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Identify a hummed/sung/whistled melody from a WAV file.
+"""Identify a hummed/sung/whistled melody from an audio file.
 
-Usage: python3 identify.py path/to/hum.wav [--top-k 5] [--catalog PATH]
+Usage: python3 identify.py path/to/hum.m4a [--top-k 5] [--catalog PATH]
 Searches the seed DB plus the ingested catalog when present
 (data/catalog.npz preferred, else data/catalog.jsonl; --catalog
 overrides, --catalog none for seed-only).
-For non-WAV audio, convert first: ffmpeg -i in.m4a -ar 16000 -ac 1 hum.wav
+WAV is parsed natively; m4a/mp3/ogg/webm decode via ffmpeg when present.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import sys
 from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.pitch import extract_notes_from_wav
+from humto.pitch import extract_notes_from_audio
 
 
 def _catalog_songs(path: str | None) -> list:
@@ -35,13 +35,13 @@ def _catalog_songs(path: str | None) -> list:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("wav")
+    ap.add_argument("audio")
     ap.add_argument("--top-k", type=int, default=5)
     ap.add_argument("--catalog", default=None,
                     help="catalog .npz/.jsonl path, or 'none' for seed-only")
     args = ap.parse_args()
 
-    notes = extract_notes_from_wav(args.wav)
+    notes = extract_notes_from_audio(args.audio)
     print(f"extracted {len(notes)} notes: {[n.midi for n in notes]}")
     if len(notes) < 3:
         print("too few notes to identify — hum 10-15s, one clear melodic line")
