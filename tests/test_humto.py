@@ -22,7 +22,7 @@ from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
-from humto.pitch import Note, extract_notes
+from humto.pitch import Note, extract_hypotheses, extract_notes
 from humto.synth import SR, synthesize_hum
 
 
@@ -226,6 +226,58 @@ class TestMatch(unittest.TestCase):
         # Unambiguous intervals generate only their rounded reading.
         self.assertEqual(_variant_grams([2.1, -1.1]),
                          {("e", 2, -1)})
+
+
+class TestEnsemble(unittest.TestCase):
+    """Gated coarse-segmentation fusion (2026-12-27)."""
+
+    def setUp(self):
+        self.matcher = Matcher(SEED_SONGS)
+        self.exact = notes_from([m for m, _ in BY_ID["twinkle"].notes[:12]])
+        # Wide-leap scramble: fits nothing, top confidence ~0.05.
+        self.garbage = notes_from([56, 76, 57, 57, 55, 69, 55, 79, 79, 63])
+
+    def test_confident_base_ignores_coarse(self):
+        # Gate: a confident default reading is returned untouched, so
+        # a coarse reading that eats fast melody cannot hurt it.
+        top = self.matcher.identify_ensemble(self.exact, self.garbage)
+        self.assertEqual(top[0].song.id, "twinkle")
+        self.assertGreaterEqual(top[0].confidence,
+                                Matcher.ENSEMBLE_GATE)
+        base = self.matcher.identify(self.exact)
+        self.assertEqual([m.song.id for m in top],
+                         [m.song.id for m in base])
+        self.assertEqual([m.confidence for m in top],
+                         [m.confidence for m in base])
+
+    def test_unconfident_base_recovers_via_coarse(self):
+        # Scrambled default reading has no clear winner; the exact
+        # coarse reading must win the fusion (scaled by 0.85).
+        base = self.matcher.identify(self.garbage)
+        self.assertLess(base[0].confidence, Matcher.ENSEMBLE_GATE)
+        top = self.matcher.identify_ensemble(self.garbage, self.exact)
+        self.assertEqual(top[0].song.id, "twinkle")
+        self.assertAlmostEqual(
+            top[0].confidence,
+            Matcher.COARSE_CONF_WEIGHT
+            * self.matcher.identify(self.exact)[0].confidence,
+            places=9)
+
+    def test_identical_coarse_is_base(self):
+        top = self.matcher.identify_ensemble(self.garbage,
+                                             list(self.garbage))
+        base = self.matcher.identify(self.garbage)
+        self.assertEqual([m.song.id for m in top],
+                         [m.song.id for m in base])
+
+    def test_hypotheses_share_one_track(self):
+        rng = np.random.default_rng(7)
+        audio, _meta = synthesize_hum(BY_ID["ode-to-joy"], "bad", rng)
+        base, coarse = extract_hypotheses(audio, SR)
+        self.assertGreaterEqual(len(base), 5)
+        self.assertGreaterEqual(len(coarse), 3)
+        # Coarse segmentation merges more: never wildly more notes.
+        self.assertLessEqual(len(coarse), len(base) + 2)
 
 
 class TestVectorizedDP(unittest.TestCase):

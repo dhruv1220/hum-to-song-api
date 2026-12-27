@@ -41,7 +41,7 @@ import uuid
 from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.pitch import extract_notes_from_audio
+from humto.pitch import extract_hypotheses_from_audio
 
 
 def _norm(text: str) -> str:
@@ -147,8 +147,8 @@ def main() -> int:
     rows = []
     for t in truth:
         path = os.path.join(args.hum_dir, t["file"])
-        notes = extract_notes_from_audio(path)
-        top = matcher.identify(notes, top_k=5)
+        notes, coarse = extract_hypotheses_from_audio(path)
+        top = matcher.identify_ensemble(notes, coarse, top_k=5)
         proto_titles = [m.song.title for m in top]
         row = {
             "file": t["file"], "title": t["title"],

@@ -292,6 +292,26 @@ def extract_notes(x: np.ndarray, sr: int, **segment_kw) -> list[Note]:
     return segment_notes(times, f0, **segment_kw)
 
 
+# Coarse second segmentation of the same f0 track (2026-12-27): stickier
+# semitone boundaries, longer de-flutter, longer minimum note, wider
+# median. Alone it is worse (it eats fast melody: good-hum top-1 falls),
+# but on drift-y bad hums it recovers songs the default segmentation
+# loses -- oracle-any top-1 206 vs 196, top-5 235 vs 224 on the
+# session-15 proxy sets (n=297). Matcher.identify_ensemble fuses the
+# two only when the default reading is unconfident, so the coarse
+# reading never overrides a confident default one
+# (results/ensemble-2026-12-27.md).
+COARSE_SEGMENTATION = dict(hysteresis=0.35, flutter_s=0.10,
+                           min_note_s=0.09, median_k=7)
+
+
+def extract_hypotheses(x: np.ndarray, sr: int) -> tuple[list[Note], list[Note]]:
+    """(default, coarse) note segmentations from one f0 track."""
+    times, f0, _ = track_f0(x, sr)
+    return (segment_notes(times, f0),
+            segment_notes(times, f0, **COARSE_SEGMENTATION))
+
+
 def extract_notes_from_wav(path: str) -> list[Note]:
     x, sr = read_wav(path)
     return extract_notes(x, sr)
@@ -378,3 +398,17 @@ def extract_notes_from_audio(path: str) -> list[Note]:
     """extract_notes for an audio file in any common container."""
     with open(path, "rb") as f:
         return extract_notes_from_audio_bytes(f.read())
+
+
+def extract_hypotheses_from_audio_bytes(
+        data: bytes) -> tuple[list[Note], list[Note]]:
+    """extract_hypotheses for in-memory audio in any common container."""
+    x, sr = decode_audio_bytes(data)
+    return extract_hypotheses(x, sr)
+
+
+def extract_hypotheses_from_audio(
+        path: str) -> tuple[list[Note], list[Note]]:
+    """extract_hypotheses for an audio file in any common container."""
+    with open(path, "rb") as f:
+        return extract_hypotheses_from_audio_bytes(f.read())

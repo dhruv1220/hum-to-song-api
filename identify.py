@@ -17,7 +17,7 @@ import sys
 from humto.catalog import default_catalog_path, load_catalog
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.pitch import extract_notes_from_audio
+from humto.pitch import extract_hypotheses_from_audio
 
 
 def _catalog_songs(path: str | None) -> list:
@@ -41,13 +41,13 @@ def main() -> int:
                     help="catalog .npz/.jsonl path, or 'none' for seed-only")
     args = ap.parse_args()
 
-    notes = extract_notes_from_audio(args.audio)
+    notes, coarse = extract_hypotheses_from_audio(args.audio)
     print(f"extracted {len(notes)} notes: {[n.midi for n in notes]}")
     if len(notes) < 3:
         print("too few notes to identify — hum 10-15s, one clear melodic line")
         return 1
     matcher = Matcher(SEED_SONGS + _catalog_songs(args.catalog))
-    for rank, m in enumerate(matcher.identify(notes, top_k=args.top_k), 1):
+    for rank, m in enumerate(matcher.identify_ensemble(notes, coarse, top_k=args.top_k), 1):
         print(f"{rank}. {m.song.title} [{m.song.segment}] "
               f"confidence={m.confidence:.2f} cost/interval={m.cost_per_interval:.2f}")
     return 0
