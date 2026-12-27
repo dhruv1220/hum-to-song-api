@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .match import Matcher
-from .pitch import extract_notes_from_audio_bytes
+from .pitch import extract_hypotheses_from_audio_bytes
 
 MAX_BODY_BYTES = 25 * 1024 * 1024  # ~13 min of 16kHz mono 16-bit; hums are 10-15s
 MAX_TOP_K = 20
@@ -123,7 +123,7 @@ class _Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         t0 = time.time()
         try:
-            notes = extract_notes_from_audio_bytes(body)
+            notes, coarse = extract_hypotheses_from_audio_bytes(body)
         except ValueError as e:
             self._error(400, "invalid_audio", str(e))
             return
@@ -133,7 +133,8 @@ class _Handler(BaseHTTPRequestHandler):
                         "melodic line",
                         notes_extracted=len(notes))
             return
-        matches = self.server.matcher.identify(notes, top_k=top_k)
+        matches = self.server.matcher.identify_ensemble(
+            notes, coarse, top_k=top_k)
         self.server.record_usage(key or "open")
         self._send_json(200, {
             "matches": [

@@ -670,6 +670,12 @@ def _decode_gram(code: int) -> tuple:
     return ("c2", ((p >> 3) & 7) - 4, (p & 7) - 4)
 
 
+def _notes_key(notes: list[Note]) -> tuple:
+    """Identity key for a note list (ensemble dedupe)."""
+    return tuple((n.midi, round(n.start, 3), round(n.end, 3),
+                  round(n.cents_off, 1)) for n in notes)
+
+
 class Matcher:
     """Alignment matcher with an interval n-gram pre-filter for catalog scale.
 
@@ -773,6 +779,20 @@ class Matcher:
     RERANK_TOP = 50
     # Softmax temperature for Match.confidence (see identify()).
     CONFIDENCE_TEMPERATURE = 0.03
+    # Extraction ensemble (see identify_ensemble): fuse a coarse
+    # second segmentation only when the default reading's top-1
+    # confidence is below the gate, coarse confidences scaled by
+    # COARSE_CONF_WEIGHT (fewer intervals -> sharper softmax ->
+    # overconfident). Tuned 2026-12-27 on the session-15 proxy sets
+    # (plateau tau 0.3-0.5 / weight 0.85; top-1/top-5 196/224 ->
+    # 199/229, n=297), validated once on two fresh sets (205/230 ->
+    # 206/236, n=300; gains in bad hums, good-hum top-1 -4 -- the
+    # gate still fires on some unconfident good hums and the coarse
+    # reading occasionally wins wrongly; results/ensemble-2026-12-27.md).
+    # Proxy-fitted like the rest; refit on the human-hum gate set.
+    ENSEMBLE_GATE = 0.5
+    COARSE_CONF_WEIGHT = 0.85
+    ENSEMBLE_DEPTH = 50
 
     def __init__(self, songs: list[Song]):
         self.songs = songs
@@ -957,3 +977,46 @@ class Matcher:
             for mt, w in zip(scored, weights):
                 mt.confidence = w / total
         return scored[:top_k]
+
+    def identify_ensemble(self, base_notes: list[Note],
+                          coarse_notes: list[Note],
+                          top_k: int = 5) -> list[Match]:
+        """identify() over two segmentations of one hum, fused.
+
+        One segmentation is a point estimate of an ambiguous f0 track.
+        The coarse reading (humto.pitch.COARSE_SEGMENTATION) recovers
+        drift-y hums the default loses but eats fast melody, so it is
+        only consulted when the default reading is unconfident
+        (top-1 confidence < ENSEMBLE_GATE, ~40% of proxy queries --
+        the latency cost is one extra identify() on those, none on
+        confident ones). Fusion is max-confidence with coarse
+        confidences scaled by COARSE_CONF_WEIGHT; rank fusion (RRF)
+        and min-score fusion both lost to this on the tuning sets
+        because the coarse list's tail is mostly impostors and only
+        its confident head carries signal.
+
+        Returned confidence is the fused (scaled-max) value: identical
+        to identify()'s calibrated confidence when the gate does not
+        fire, approximate when it does. Match.score is set to
+        -confidence so ordering is consistent across hypotheses;
+        cost/cost_per_interval come from the winning hypothesis.
+        """
+        depth = max(top_k, self.ENSEMBLE_DEPTH)
+        base = self.identify(base_notes, top_k=depth)
+        if (not base or base[0].confidence >= self.ENSEMBLE_GATE
+                or len(coarse_notes) < 3
+                or _notes_key(coarse_notes) == _notes_key(base_notes)):
+            return base[:top_k]
+        fused: dict[str, Match] = {}
+        for matches, weight in ((base, 1.0),
+                                (self.identify(coarse_notes, top_k=depth),
+                                 self.COARSE_CONF_WEIGHT)):
+            for mt in matches:
+                conf = mt.confidence * weight
+                if mt.song.id not in fused or conf > fused[mt.song.id].confidence:
+                    fused[mt.song.id] = Match(
+                        song=mt.song, cost=mt.cost,
+                        cost_per_interval=mt.cost_per_interval,
+                        confidence=conf, score=-conf)
+        ranked = sorted(fused.values(), key=lambda mt: -mt.confidence)
+        return ranked[:top_k]

@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-26)
+## Status (2026-12-27)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -155,7 +155,16 @@ proxy sets (n=447, lambda by leave-one-set-out) — where session
 fresh sets (n=297) head top-1/top-5 192/219 -> **196/224**
 (`results/rerank-residual-2026-12-26.md`). The API/CLI/gate benchmark
 also accept m4a/mp3/ogg/webm now (ffmpeg decode; WAV native) —
-phone hums are not WAV.
+phone hums are not WAV. Session 16 (2026-12-27) added an extraction
+ensemble: a coarse second segmentation of the same f0 track (stickier
+boundaries, longer de-flutter/min-note) is fused by scaled
+max-confidence only when the default reading is unconfident
+(top-1 confidence < 0.5, ~40% of queries). Tuning sets (n=297)
+top-1/top-5 196/224 -> 199/229; fresh validation (n=300) 205/230 ->
+**206/236**, bad-hum driven, good-hum top-1 -4
+(`results/ensemble-2026-12-27.md`). The catalog also has zero
+Bollywood/Indian-film artists -- that vertical needs an external
+MIDI source, Lakh clean_midi cannot supply it.
 
 ## How it works
 
@@ -226,4 +235,6 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
 - [x] Local API server: `POST /v1/identify-hum`, API-key auth,
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
 - [x] Non-WAV decoding: m4a/mp3/ogg/webm via ffmpeg (2026-12-26)
+- [x] Extraction ensemble: gated coarse segmentation fused by
+      scaled max-confidence (2026-12-27)
 - [ ] Hosted API: deployment, free tier, billing
