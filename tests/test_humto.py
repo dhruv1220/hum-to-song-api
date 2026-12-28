@@ -560,6 +560,50 @@ class TestCatalog(unittest.TestCase):
             loaded = load_catalog(path)
         self.assertEqual(loaded, songs)
 
+    def test_load_matcher_flat_matches_tuple_path(self):
+        # Flat init (2026-12-28) must build the identical refs/index
+        # as Matcher(load_catalog(...)), including empty/short songs
+        # and repeated-note collapsing at song boundaries.
+        from humto.catalog import (load_catalog, load_matcher,
+                                   save_catalog_binary)
+        from humto.melodies import Song
+        rng = np.random.default_rng(17)
+        songs = []
+        for i in range(600):  # > PREFILTER_MIN_DB: gram index built
+            n = int(rng.integers(0, 40))
+            midis = rng.integers(55, 80, size=n)
+            songs.append(Song(
+                id=f"s{i}", title=f"S{i}", segment="catalog",
+                notes=tuple((int(m), float(rng.choice([0.5, 1.0, 2.0])))
+                            for m in midis),
+                verified=False))
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "catalog.npz")
+            save_catalog_binary(path, songs)
+            fast = load_matcher(SEED_SONGS, path)
+            slow = Matcher(SEED_SONGS + load_catalog(path))
+        self.assertEqual(set(fast._index), set(slow._index))
+        for gram, (postings, w) in fast._index.items():
+            p2, w2 = slow._index[gram]
+            self.assertTrue(np.array_equal(postings, p2))
+            self.assertAlmostEqual(w, w2, places=12)
+        self.assertTrue(np.array_equal(fast._distinct_grams,
+                                       slow._distinct_grams))
+        for a, b in zip(fast._ref_np, slow._ref_np):
+            self.assertTrue(np.array_equal(a.r_int, b.r_int))
+            self.assertTrue(np.array_equal(a.r_rhy, b.r_rhy))
+            self.assertTrue(np.allclose(a.prefix_skip, b.prefix_skip,
+                                        atol=1e-9))
+            self.assertEqual((a.r_min, a.r_max), (b.r_min, b.r_max))
+        notes = notes_from([m for m, _ in SEED_SONGS[0].notes[:12]])
+        self.assertEqual(
+            [(m.song.id, m.confidence) for m in fast.identify(notes)],
+            [(m.song.id, m.confidence) for m in slow.identify(notes)])
+
+    def test_flat_misalignment_rejected(self):
+        with self.assertRaises(ValueError):
+            Matcher(SEED_SONGS, flat=([60], [1.0], [1]))
+
 
 class TestIngestDedupe(unittest.TestCase):
     def setUp(self):

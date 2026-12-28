@@ -14,23 +14,22 @@ import argparse
 import os
 import sys
 
-from humto.catalog import default_catalog_path, load_catalog
+from humto.catalog import default_catalog_path, load_matcher
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.pitch import extract_hypotheses_from_audio
 
 
-def _catalog_songs(path: str | None) -> list:
-    if path == "none":
-        return []
-    candidates = [path] if path else [default_catalog_path()]
-    for candidate in candidates:
+def _matcher(path: str | None) -> Matcher:
+    if path != "none":
+        candidate = path or default_catalog_path()
         if candidate and os.path.exists(candidate):
-            songs = load_catalog(candidate)
-            print(f"catalog: {len(songs)} songs from {candidate}")
-            return songs
+            matcher = load_matcher(SEED_SONGS, candidate)
+            print(f"catalog: {len(matcher.songs) - len(SEED_SONGS)} "
+                  f"songs from {candidate}")
+            return matcher
     print("catalog: none found, seed DB only")
-    return []
+    return Matcher(SEED_SONGS)
 
 
 def main() -> int:
@@ -46,7 +45,7 @@ def main() -> int:
     if len(notes) < 3:
         print("too few notes to identify — hum 10-15s, one clear melodic line")
         return 1
-    matcher = Matcher(SEED_SONGS + _catalog_songs(args.catalog))
+    matcher = _matcher(args.catalog)
     for rank, m in enumerate(matcher.identify_ensemble(notes, coarse, top_k=args.top_k), 1):
         print(f"{rank}. {m.song.title} [{m.song.segment}] "
               f"confidence={m.confidence:.2f} cost/interval={m.cost_per_interval:.2f}")

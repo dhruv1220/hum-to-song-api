@@ -314,6 +314,15 @@ class _RefArrays:
         # prefix_skip[j] = cost of skipping the first j reference intervals
         self.prefix_skip = np.concatenate(([0.0], np.cumsum(skip)))
 
+    @classmethod
+    def _from_views(cls, r_int, r_rhy, prefix_skip, r_min, r_max):
+        """Ref whose arrays are views into Matcher's flat buffers."""
+        self = cls.__new__(cls)
+        self.r_int, self.r_rhy = r_int, r_rhy
+        self.prefix_skip = prefix_skip
+        self.r_min, self.r_max = r_min, r_max
+        return self
+
 
 def _align_cost_np(q_int: list[float], q_rhy: list[float], ref: _RefArrays) -> float:
     """Vectorized align_cost; must agree with the reference exactly."""
@@ -676,6 +685,116 @@ def _notes_key(notes: list[Note]) -> tuple:
                   round(n.cents_off, 1)) for n in notes)
 
 
+def _flat_build(n_songs: int, midis: np.ndarray, beats: np.ndarray,
+                lens: np.ndarray, catalog_scale: bool):
+    """Refs + gram index from flat note arrays (2026-12-28).
+
+    Same values as the per-song _ref_features/_gram_codes/_RefArrays
+    loop it replaced (tests pin the equivalence, prefix_skip within
+    float rounding), computed with global numpy ops over the
+    concatenated catalog: collapse repeated notes, intervals,
+    rhythms, gram codes, (gram, song) dedupe and postings are each a
+    handful of passes over ~3.3M notes instead of 12.7k Python-level
+    per-song calls. Per-song refs are views into the flat buffers.
+    Returns (refs, distinct_grams, index, ref_lens).
+    """
+    song_of = np.repeat(np.arange(n_songs), lens)
+    start_mask = np.ones(len(midis), dtype=bool)
+    if len(midis) > 1:
+        start_mask[1:] = (midis[1:] != midis[:-1]) | \
+            (song_of[1:] != song_of[:-1])
+    starts = np.flatnonzero(start_mask)
+    collapsed_m = midis[starts]
+    collapsed_d = np.add.reduceat(beats, starts) if len(starts) \
+        else np.empty(0)
+    c_counts = np.bincount(song_of[starts], minlength=n_songs)
+    c_off = np.concatenate(([0], np.cumsum(c_counts)))
+    if len(collapsed_m) > 1:
+        keep = np.ones(len(collapsed_m) - 1, dtype=bool)
+        bounds = c_off[1:-1]
+        keep[bounds[bounds > 0] - 1] = False  # song-boundary diffs
+        r_int = np.diff(collapsed_m)[keep]
+        r_rhy = np.clip(np.log2(
+            np.maximum(collapsed_d[1:], 1e-3)
+            / np.maximum(collapsed_d[:-1], 1e-3)), -2.0, 2.0)[keep]
+    else:
+        r_int = np.empty(0, dtype=np.int64)
+        r_rhy = np.empty(0)
+    i_counts = np.maximum(c_counts - 1, 0)
+    i_off = np.concatenate(([0], np.cumsum(i_counts)))
+    # prefix_skip[j] = REF_SKIP_COST*j - (REF_SKIP_COST -
+    # REPEAT_GAP_COST) * (#zero intervals in first j), per song with a
+    # leading 0. Integer zero-counts keep it exact; a global float
+    # cumsum minus segment bases cancels to ~3e-8 at catalog scale.
+    prefix = np.zeros(len(r_int) + n_songs)
+    if len(r_int):
+        zeros = np.cumsum(r_int == 0, dtype=np.int64)
+        base = np.zeros(n_songs, dtype=np.int64)
+        first = i_off[:-1][i_counts > 0]
+        base[i_counts > 0] = np.where(
+            first > 0, zeros[np.maximum(first - 1, 0)], 0)
+        zeros_seg = zeros - np.repeat(base, i_counts)
+        j_local = np.arange(len(r_int)) - np.repeat(i_off[:-1],
+                                                    i_counts) + 1
+        pos = np.arange(len(r_int)) + np.repeat(np.arange(n_songs),
+                                                i_counts) + 1
+        prefix[pos] = (REF_SKIP_COST * j_local
+                       - (REF_SKIP_COST - REPEAT_GAP_COST) * zeros_seg)
+    # Per-song interval min/max via reduceat (sentinel-padded so
+    # empty songs index safely; their values are reset to 0).
+    if n_songs:
+        r_min = np.minimum.reduceat(
+            np.concatenate((r_int, [10 ** 9])), i_off[:-1])
+        r_max = np.maximum.reduceat(
+            np.concatenate((r_int, [-10 ** 9])), i_off[:-1])
+        r_min[i_counts == 0] = 0
+        r_max[i_counts == 0] = 0
+    else:
+        r_min = r_max = np.empty(0, dtype=np.int64)
+    refs = [_RefArrays._from_views(
+        r_int[i_off[s]:i_off[s + 1]], r_rhy[i_off[s]:i_off[s + 1]],
+        prefix[i_off[s] + s:i_off[s + 1] + s + 1],
+        int(r_min[s]), int(r_max[s])) for s in range(n_songs)]
+    distinct = np.ones(n_songs)
+    index: dict[tuple, tuple[np.ndarray, float]] = {}
+    if catalog_scale and len(r_int) >= 2:
+        e = r_int + 512
+        bkt = _BUCKET_LUT[e]
+        pair_ok = np.ones(len(r_int) - 1, dtype=bool)
+        bounds = i_off[1:-1]
+        pair_ok[bounds[bounds > 0] - 1] = False  # pairs crossing songs
+        song_of_int = np.repeat(np.arange(n_songs), i_counts)
+        code_parts = [((e[:-1] << 10) | e[1:])[pair_ok],
+                      ((3 << 30) | (bkt[:-1] << 3) | bkt[1:])[pair_ok]]
+        song_parts = [song_of_int[:-1][pair_ok]] * 2
+        if len(r_int) >= 3:
+            tri_ok = pair_ok[:-1] & pair_ok[1:]
+            code_parts += [
+                ((1 << 30) | (e[:-2] << 20) | (e[1:-1] << 10)
+                 | e[2:])[tri_ok],
+                ((2 << 30) | (bkt[:-2] << 6) | (bkt[1:-1] << 3)
+                 | bkt[2:])[tri_ok]]
+            song_parts += [song_of_int[:-2][tri_ok]] * 2
+        # One unique over (code, song) keys: sorted by code then song,
+        # so postings come out song-ordered exactly as the old
+        # stable-argsort build produced them.
+        keys = np.unique(np.concatenate(code_parts) * n_songs
+                         + np.concatenate(song_parts))
+        codes_u, owners_u = keys // n_songs, keys % n_songs
+        distinct = np.maximum(
+            1, np.bincount(owners_u, minlength=n_songs)).astype(float)
+        uniq, starts_g = np.unique(codes_u, return_index=True)
+        ends = np.concatenate((starts_g[1:], [len(codes_u)]))
+        # Exact trigrams x2 (far more discriminative), contour
+        # trigrams x0.5, contour bigrams x0.35 (tolerant fallbacks).
+        mult = np.array([1.0, 2.0, 0.5, 0.35])[uniq >> 30]
+        weights = np.log(1.0 + n_songs / (ends - starts_g)) * mult
+        for code, st, en, w in zip(uniq.tolist(), starts_g.tolist(),
+                                   ends.tolist(), weights.tolist()):
+            index[_decode_gram(code)] = (owners_u[st:en].copy(), w)
+    return refs, distinct, index, i_counts + 1
+
+
 class Matcher:
     """Alignment matcher with an interval n-gram pre-filter for catalog scale.
 
@@ -794,55 +913,42 @@ class Matcher:
     COARSE_CONF_WEIGHT = 0.85
     ENSEMBLE_DEPTH = 50
 
-    def __init__(self, songs: list[Song]):
+    def __init__(self, songs: list[Song], flat=None):
+        """Build refs + gram index for `songs`.
+
+        `flat` optionally carries pre-flattened notes as
+        (midis, beats, lens) arrays aligned with `songs` -- the
+        binary-catalog path (humto.catalog.load_matcher), which skips
+        building 3.3M note tuples only to flatten them again here.
+        Without it, notes are flattened from the Song tuples. Either
+        way _flat_build computes the identical index (2026-12-28;
+        cold start at 12.7k songs ~4.7s load+init -> ~1.6s via the
+        binary path, results/flat-init-2026-12-28.md).
+        """
         self.songs = songs
-        self._ref_np = []
-        ref_lens_list: list[int] = []
-        # Two indexes: exact interval n-grams, and bucketed-contour
-        # trigrams (step/skip/leap classes) that survive off-by-a-semitone
-        # hum errors which destroy exact grams. Built from integer gram
-        # codes (_gram_codes) with one global sort, and frozen as
-        # (postings array, IDF weight) per gram so _gram_scores can
-        # bincount instead of doing ~236k dict updates per query
-        # (2026-12-21). Vectorized features + coded grams take cold
-        # start at 12.7k songs from ~13s to ~3s with an identical index
-        # (2026-12-22, results/cold-start-2026-12-22.md).
-        self._distinct_grams = np.ones(len(songs))
-        code_parts: list[np.ndarray] = []
-        idx_parts: list[np.ndarray] = []
+        if flat is None:
+            lens = np.array([len(s.notes) for s in songs],
+                            dtype=np.int64)
+            midis = np.array([m for s in songs for m, _ in s.notes],
+                             dtype=np.int64)
+            beats = np.array([d for s in songs for _, d in s.notes],
+                             dtype=np.float64)
+        else:
+            midis, beats, lens = flat
+            midis = np.asarray(midis, dtype=np.int64)
+            beats = np.asarray(beats, dtype=np.float64)
+            lens = np.asarray(lens, dtype=np.int64)
+            if len(lens) != len(songs) or lens.sum() != len(midis) \
+                    or len(beats) != len(midis):
+                raise ValueError("flat arrays do not align with songs")
         catalog_scale = len(songs) > self.PREFILTER_MIN_DB
-        for idx, song in enumerate(songs):
-            r_int, r_rhy = _ref_features(song.notes)
-            ref_lens_list.append(len(r_int) + 1)
-            self._ref_np.append(_RefArrays(r_int, r_rhy))
-            if catalog_scale:
-                codes = _gram_codes(r_int)
-                self._distinct_grams[idx] = max(1, len(codes))
-                code_parts.append(codes)
-                idx_parts.append(np.full(len(codes), idx, dtype=np.int64))
-        self._index: dict[tuple, tuple[np.ndarray, float]] = {}
-        if code_parts:
-            codes = np.concatenate(code_parts)
-            idxs = np.concatenate(idx_parts)
-            order = np.argsort(codes, kind="stable")
-            codes, idxs = codes[order], idxs[order]
-            uniq, starts = np.unique(codes, return_index=True)
-            ends = np.concatenate((starts[1:], [len(codes)]))
-            for code, start, end in zip(uniq.tolist(), starts.tolist(),
-                                        ends.tolist()):
-                gram = _decode_gram(code)
-                weight = math.log(1.0 + len(songs) / (end - start))
-                if gram[0] == "e" and len(gram) == 4:
-                    weight *= 2.0  # exact trigrams are far more discriminative
-                elif gram[0] == "b":
-                    weight *= 0.5  # contour grams are a tolerant fallback
-                elif gram[0] == "c2":
-                    weight *= 0.35  # contour bigrams: weaker still
-                self._index[gram] = (idxs[start:end].copy(), weight)
+        (self._ref_np, self._distinct_grams, self._index,
+         ref_lens) = _flat_build(len(songs), midis, beats, lens,
+                                 catalog_scale)
         self._length_norm = np.sqrt(self._distinct_grams)
-        ref_lens = np.array(ref_lens_list, dtype=float)
+        ref_lens = ref_lens.astype(float)
         self._log_len_rel = np.log(np.maximum(ref_lens, 1.0)) - math.log(
-            max(float(np.median(ref_lens)), 1.0)
+            max(float(np.median(ref_lens)) if len(ref_lens) else 1.0, 1.0)
         )
 
     _bucket = staticmethod(_bucket_value)
