@@ -18,7 +18,7 @@ import argparse
 import os
 import sys
 
-from humto.catalog import default_catalog_path, load_catalog
+from humto.catalog import default_catalog_path, load_matcher
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.server import IdentifyServer
@@ -32,15 +32,15 @@ def main() -> int:
                     help="catalog .npz/.jsonl path, or 'none' for seed-only")
     args = ap.parse_args()
 
-    songs = list(SEED_SONGS)
     catalog = args.catalog or default_catalog_path()
     if catalog != "none" and os.path.exists(catalog):
-        loaded = load_catalog(catalog)
-        songs += loaded
-        print(f"catalog: {len(loaded)} songs from {catalog}")
+        matcher = load_matcher(SEED_SONGS, catalog)
+        print(f"catalog: {len(matcher.songs) - len(SEED_SONGS)} songs "
+              f"from {catalog}")
     else:
         print("catalog: none found, seed DB only")
-    matcher = Matcher(songs)
+        matcher = Matcher(SEED_SONGS)
+    songs = matcher.songs
 
     keys = {k.strip() for k in os.environ.get("HUMTO_API_KEYS", "").split(",")
             if k.strip()}

@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-27)
+## Status (2026-12-28)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -164,7 +164,17 @@ top-1/top-5 196/224 -> 199/229; fresh validation (n=300) 205/230 ->
 **206/236**, bad-hum driven, good-hum top-1 -4
 (`results/ensemble-2026-12-27.md`). The catalog also has zero
 Bollywood/Indian-film artists -- that vertical needs an external
-MIDI source, Lakh clean_midi cannot supply it.
+MIDI source, Lakh clean_midi cannot supply it. Session 17
+(2026-12-28) tried to close the remaining oracle gap with a
+corroboration-weighted fusion (sum of confidences, coarse weight
+by its own confidence): +8 top-1 on the cached sets, but it failed
+the pre-registered fresh validation (182/203 vs shipped 183/206,
+n=299) and did not ship -- while the shipped ensemble itself
+re-validated at +7/+6 over base (`results/selector-2026-12-28.md`).
+The hour instead shipped flat-vectorized Matcher init with a
+binary-catalog fast path (`load_matcher`): identical index/refs,
+warm load+init ~2.0s -> ~0.7s at 12,730 songs
+(`results/flat-init-2026-12-28.md`).
 
 ## How it works
 
@@ -236,5 +246,8 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
 - [x] Non-WAV decoding: m4a/mp3/ogg/webm via ffmpeg (2026-12-26)
 - [x] Extraction ensemble: gated coarse segmentation fused by
-      scaled max-confidence (2026-12-27)
+      scaled max-confidence (2026-12-27; corroboration-weighted
+      selector tried 2026-12-28, failed fresh validation, not shipped)
+- [x] Flat-vectorized init + binary fast path: warm load+init
+      ~0.7s at 12,730 songs (2026-12-28)
 - [ ] Hosted API: deployment, free tier, billing

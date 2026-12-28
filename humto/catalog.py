@@ -69,6 +69,43 @@ def save_catalog_binary(path: str, songs: list[Song]) -> None:
     )
 
 
+def load_matcher(extra_songs: list[Song], path: str):
+    """Matcher over extra_songs + the catalog at `path`, fast path.
+
+    For a binary (.npz) catalog the flat midi/beats arrays go
+    straight into Matcher (flat=...), skipping construction of
+    ~3.3M note tuples that load_catalog + Matcher would build only
+    to flatten again: cold start at 12.7k songs drops from ~4.7s to
+    ~1.6s (2026-12-28, results/flat-init-2026-12-28.md). Catalog
+    entries in matcher.songs then carry notes=() -- identification
+    uses the flat buffers, but callers needing catalog notes (query
+    synthesis) must use load_catalog instead. JSONL catalogs take
+    the ordinary path.
+    """
+    from .match import Matcher
+    if not path.endswith(".npz"):
+        return Matcher(list(extra_songs) + load_catalog(path))
+    with np.load(path) as z:
+        ids, titles, segments = z["ids"], z["titles"], z["segments"]
+        offsets, midis, beats = z["offsets"], z["midis"], z["beats"]
+    songs = list(extra_songs) + [
+        Song(id=str(ids[i]), title=str(titles[i]),
+             segment=str(segments[i]), notes=(), verified=False)
+        for i in range(len(ids))]
+    lens = np.concatenate((
+        np.array([len(s.notes) for s in extra_songs], dtype=np.int64),
+        np.diff(offsets.astype(np.int64))))
+    flat_midis = np.concatenate((
+        np.array([m for s in extra_songs for m, _ in s.notes],
+                 dtype=np.int64),
+        midis.astype(np.int64)))
+    flat_beats = np.concatenate((
+        np.array([d for s in extra_songs for _, d in s.notes],
+                 dtype=np.float64),
+        beats.astype(np.float64)))
+    return Matcher(songs, flat=(flat_midis, flat_beats, lens))
+
+
 def _load_binary(path: str) -> list[Song]:
     with np.load(path) as z:
         ids, titles, segments = z["ids"], z["titles"], z["segments"]
