@@ -20,8 +20,17 @@ ACRCloud top-1 on the human set, or stop before the hosted API.
 
 Usage:
     python3 benchmark_human.py hums/ hums/ground_truth.csv [--out results/human-gate.json]
+    python3 benchmark_human.py hums/ hums/ground_truth.csv --preflight
 WAV natively; m4a/mp3/ogg/webm via ffmpeg when present -- phone
 recordings go in as-is, no conversion step.
+
+--preflight validates the hum set WITHOUT calling ACRCloud (missing
+files, undecodable audio, silence, clipping, too few extracted notes),
+so a bad recording is caught before it burns trial quota. Run it
+first; fix or re-record flagged files; then run the real gate.
+Ground-truth rows may carry a `slot` column (see gate_kit.py:
+in_db / placeholder / coverage_probe); results are then also broken
+out by slot, separating matcher quality from catalog coverage.
 """
 
 from __future__ import annotations
@@ -41,7 +50,7 @@ import uuid
 from humto.catalog import default_catalog_path, load_matcher
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.pitch import extract_hypotheses_from_audio
+from humto.pitch import decode_audio_bytes, extract_hypotheses_from_audio
 
 
 def _norm(text: str) -> str:
@@ -122,6 +131,55 @@ def score(rows: list[dict], key: str) -> dict:
     }
 
 
+def preflight(hum_dir: str, truth: list[dict]) -> list[dict]:
+    """Validate recordings before any ACRCloud call. Returns problems.
+
+    Checks per row: file exists, decodes, 4-60s, not silent
+    (RMS < -50 dBFS), not hard-clipped (>1% samples at full scale),
+    and pitch extraction finds >=5 notes. A hum failing any of these
+    would score as a miss for both systems and waste a gate slot.
+    """
+    import math
+
+    problems = []
+    seen = set()
+    for t in truth:
+        name = t["file"]
+        if name in seen:
+            problems.append({"file": name, "problem": "duplicate row"})
+            continue
+        seen.add(name)
+        path = os.path.join(hum_dir, name)
+        if not os.path.exists(path):
+            problems.append({"file": name, "problem": "missing file"})
+            continue
+        try:
+            with open(path, "rb") as f:
+                x, sr = decode_audio_bytes(f.read())
+        except (OSError, ValueError) as e:
+            problems.append({"file": name, "problem": f"undecodable: {e}"})
+            continue
+        dur = len(x) / sr
+        if dur < 4:
+            problems.append({"file": name,
+                             "problem": f"too short ({dur:.1f}s, want 10-15s)"})
+            continue
+        rms = float((x.astype("float64") ** 2).mean() ** 0.5)
+        if rms <= 0 or 20 * math.log10(rms) < -50:
+            problems.append({"file": name, "problem": "silent / near-silent"})
+            continue
+        clipped = float((abs(x) >= 0.999).mean())
+        if clipped > 0.01:
+            problems.append({"file": name,
+                             "problem": f"hard-clipped ({clipped:.1%} of samples)"})
+            continue
+        notes, _ = extract_hypotheses_from_audio(path)
+        if len(notes) < 5:
+            problems.append({"file": name,
+                             "problem": f"only {len(notes)} notes extracted"})
+    return problems
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("hum_dir")
@@ -129,10 +187,19 @@ def main() -> int:
     ap.add_argument("--catalog", default=None,
                     help="default: data/catalog.npz if present, else .jsonl")
     ap.add_argument("--out", default="results/human-gate.json")
+    ap.add_argument("--preflight", action="store_true",
+                    help="validate recordings only; no matcher/ACRCloud run")
     args = ap.parse_args()
 
     with open(args.ground_truth_csv, newline="") as f:
         truth = list(csv.DictReader(f))
+    if args.preflight:
+        problems = preflight(args.hum_dir, truth)
+        for p in problems:
+            print(f"PROBLEM {p['file']}: {p['problem']}")
+        print(f"preflight: {len(truth) - len(problems)}/{len(truth)} hums OK"
+              + ("" if not problems else " — fix flagged files before the gate run"))
+        return 1 if problems else 0
     catalog_path = args.catalog or default_catalog_path()
     if os.path.exists(catalog_path):
         matcher = load_matcher(SEED_SONGS, catalog_path)
@@ -144,6 +211,14 @@ def main() -> int:
     run_acr = all(acr.values())
     print(f"{len(truth)} hums, DB {len(songs)} songs, "
           f"ACRCloud {'ON' if run_acr else 'OFF (prototype-only, not the gate)'}")
+    if run_acr:
+        problems = preflight(args.hum_dir, truth)
+        if problems:
+            for p in problems:
+                print(f"PROBLEM {p['file']}: {p['problem']}")
+            print("aborting before ACRCloud calls: fix flagged recordings "
+                  "(trial quota is finite)")
+            return 1
 
     rows = []
     for t in truth:
@@ -154,7 +229,8 @@ def main() -> int:
         row = {
             "file": t["file"], "title": t["title"],
             "artist": t.get("artist", ""), "segment": t.get("segment", ""),
-            "quality": t.get("quality", ""), "extracted_notes": len(notes),
+            "quality": t.get("quality", ""), "slot": t.get("slot", ""),
+            "extracted_notes": len(notes),
             "prototype": {
                 "top5": proto_titles,
                 "top1_hit": bool(proto_titles
@@ -187,7 +263,7 @@ def main() -> int:
             "PASS: prototype top-1 beats ACRCloud"
             if summary["prototype"]["top1"] > summary["acrcloud"]["top1"]
             else "FAIL: prototype top-1 does not beat ACRCloud — stop")
-    for field in ("segment", "quality"):
+    for field in ("segment", "quality", "slot"):
         groups = {}
         for r in rows:
             groups.setdefault(r[field] or "?", []).append(r)
