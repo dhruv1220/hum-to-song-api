@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-28)
+## Status (2026-12-29)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -240,7 +240,11 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
 - [x] Catalog-scale accuracy: bad-hum extraction (fractional
       matching 2026-12-20; sticky semitone boundaries 2026-12-23
       closed most of the extracted-vs-performed gap on proxy hums)
-- [ ] 50 human hums benchmark vs incumbent humming API (the gate)
+- [ ] 50 human hums benchmark vs incumbent humming API (the gate) —
+      recording kit ready (`gate_kit.py` -> `gate-kit/`, 2026-12-29:
+      29 in-DB slots self-checked, 12 Bollywood placeholder, 9 modern
+      coverage probes; `benchmark_human.py --preflight` guards trial
+      quota). Waiting on trial signup + recordings.
 - [ ] Verified Bollywood catalog
 - [x] Local API server: `POST /v1/identify-hum`, API-key auth,
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)

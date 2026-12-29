@@ -1,6 +1,9 @@
 # Human-hum benchmark — recording guide (the real gate)
 
-Prepared Dec 12, 2026. The synthesized-proxy benchmark is done
+Prepared Dec 12, 2026. Updated Dec 29, 2026: use the generated kit
+in `gate-kit/` (RECORDING_CHECKLIST.md + pre-filled ground_truth.csv,
+see `results/gate-kit-2026-12-29.md`) instead of picking songs by hand;
+run `benchmark_human.py ... --preflight` before the real gate run. The synthesized-proxy benchmark is done
 (results/proxy-benchmark-2026-12-12.md); it does NOT satisfy the kill
 rule. The gate is: prototype vs ACRCloud on 50 human hums, top-1/top-5.
 
