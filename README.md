@@ -5,7 +5,7 @@ whistled audio, get ranked song candidates back. Google's Hum to Search is
 excellent and has no public API; this project builds the API version —
 starting with the matching engine, validated before any hosted service.
 
-## Status (2026-12-29)
+## Status (2026-12-30)
 
 Prototype matcher + synthesized-proxy benchmark. **Not yet validated on
 human hums** — that gate (50 human hums vs the incumbent humming API)
@@ -221,7 +221,7 @@ warm load+init ~2.0s -> ~0.7s at 12,730 songs
 
 ```bash
 python3 identify.py path/to/hum.m4a        # WAV native; m4a/mp3/ogg/webm via ffmpeg
-HUMTO_API_KEYS=dev-key python3 serve.py    # local API: POST /v1/identify-hum
+HUMTO_API_KEYS=dev-key HUMTO_DAILY_QUOTA=100 python3 serve.py  # local API
 curl -X POST --data-binary @hum.m4a -H "X-API-Key: dev-key" \
     http://127.0.0.1:8000/v1/identify-hum  # raw audio in, ranked JSON out
 python3 benchmark.py --n 50                # synthesized-proxy benchmark (seed DB)
@@ -248,6 +248,12 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
 - [ ] Verified Bollywood catalog
 - [x] Local API server: `POST /v1/identify-hum`, API-key auth,
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
+- [x] Hosted shape (2026-12-30): per-key rate limiting (429 +
+      `Retry-After`), daily quota counting successes only
+      (reserve/refund), bounded identify concurrency (503 when
+      saturated), persistent hashed usage log, `GET /v1/usage`,
+      request ids, `Dockerfile`, `openapi.yaml`
+      (`results/hosted-shape-2026-12-30.md`)
 - [x] Non-WAV decoding: m4a/mp3/ogg/webm via ffmpeg (2026-12-26)
 - [x] Extraction ensemble: gated coarse segmentation fused by
       scaled max-confidence (2026-12-27; corroboration-weighted
