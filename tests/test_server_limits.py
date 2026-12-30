@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from humto.match import Matcher
 from humto.melodies import BY_ID, SEED_SONGS
-from humto.server import IdentifyServer
+from humto.server import IdentifyServer, make_worker_pool
 from humto.synth import SR, synthesize_hum
 
 KEY = "test-key-limits"
@@ -231,6 +231,21 @@ class TestRequestShape(ServerCase):
             with self.assertRaises(ValueError):
                 IdentifyServer(("127.0.0.1", 0), Matcher(SEED_SONGS),
                                api_keys={KEY}, **kwargs)
+
+
+class TestWorkerPool(unittest.TestCase):
+    def test_forked_workers_identify_and_map_errors(self):
+        # Workers inherit the matcher via fork; results and the
+        # TooFewNotes/ValueError mapping must survive pickling.
+        identify_fn, pool = make_worker_pool(Matcher(SEED_SONGS), 2)
+        try:
+            matches, notes = identify_fn(HUM, 3)
+            self.assertEqual(matches[0].song.id, "ode-to-joy")
+            self.assertGreaterEqual(notes, 3)
+            with self.assertRaises(ValueError):
+                identify_fn(b"not audio at all", 3)
+        finally:
+            pool.shutdown(wait=True)
 
 
 class TestOpenApiSpec(unittest.TestCase):
