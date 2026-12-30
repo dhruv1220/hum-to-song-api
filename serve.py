@@ -17,6 +17,10 @@ Hosted-shape knobs (flag wins over env):
   --usage-log       / HUMTO_USAGE_LOG        append-only usage log path;
                                              survives restarts, stores
                                              key hashes only
+  --workers         / HUMTO_WORKERS          forked identify worker
+                                             processes (default 1 =
+                                             in-process; >1 escapes the
+                                             GIL under parallel load)
 
     HUMTO_API_KEYS=dev-key HUMTO_DAILY_QUOTA=100 python3 serve.py
 curl -X POST --data-binary @hum.wav -H "X-API-Key: <key>" \
@@ -33,7 +37,7 @@ from humto.catalog import default_catalog_path, load_matcher
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
 from humto.server import (DEFAULT_MAX_CONCURRENT, DEFAULT_RATE_PER_MINUTE,
-                          IdentifyServer)
+                          IdentifyServer, make_worker_pool)
 
 
 def _env_int(name: str, default: int | None) -> int | None:
@@ -56,6 +60,7 @@ def main() -> int:
     ap.add_argument("--daily-quota", type=int, default=None)
     ap.add_argument("--max-concurrent", type=int, default=None)
     ap.add_argument("--usage-log", default=None)
+    ap.add_argument("--workers", type=int, default=None)
     args = ap.parse_args()
 
     rate = args.rate_per_minute
@@ -69,6 +74,16 @@ def main() -> int:
         max_concurrent = _env_int("HUMTO_MAX_CONCURRENT",
                                   DEFAULT_MAX_CONCURRENT)
     usage_log = args.usage_log or os.environ.get("HUMTO_USAGE_LOG") or None
+    workers = args.workers
+    if workers is None:
+        workers = _env_int("HUMTO_WORKERS", 1)
+    if workers < 1:
+        raise SystemExit("--workers must be >= 1")
+    if args.max_concurrent is None and not os.environ.get(
+            "HUMTO_MAX_CONCURRENT"):
+        # In-flight slots should cover every worker, else workers
+        # idle behind the 503 gate.
+        max_concurrent = max(max_concurrent, workers)
 
     catalog = args.catalog or default_catalog_path()
     if catalog != "none" and os.path.exists(catalog):
@@ -85,19 +100,22 @@ def main() -> int:
     if not keys:
         print("WARNING: HUMTO_API_KEYS unset -- open dev mode, no auth",
               file=sys.stderr)
+    identify_fn, pool = (make_worker_pool(matcher, workers)
+                         if workers > 1 else (None, None))
     try:
         server = IdentifyServer((args.host, args.port), matcher,
                                 api_keys=keys, rate_per_minute=rate,
                                 daily_quota=quota,
                                 max_concurrent=max_concurrent,
-                                usage_log_path=usage_log)
+                                usage_log_path=usage_log,
+                                identify_fn=identify_fn)
     except ValueError as e:
         raise SystemExit(str(e))
     print(f"hum-to-song API on http://{args.host}:{args.port} "
           f"({len(songs)} songs, auth={'api-key' if keys else 'open'}, "
           f"rate={rate}/min/key, "
           f"daily_quota={quota if quota is not None else 'unlimited'}, "
-          f"max_concurrent={max_concurrent}, "
+          f"max_concurrent={max_concurrent}, workers={workers}, "
           f"usage_log={usage_log or 'in-memory'})")
     print("POST /v1/identify-hum with raw audio bytes (WAV/m4a/mp3/ogg/webm); "
           "GET /healthz; GET /v1/usage")
@@ -105,6 +123,9 @@ def main() -> int:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        if pool is not None:
+            pool.shutdown(wait=False, cancel_futures=True)
     return 0
 
 

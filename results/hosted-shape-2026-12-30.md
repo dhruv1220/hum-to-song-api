@@ -58,7 +58,7 @@ with in-memory counting.
 
 ## Evidence
 
-- Tests: 71 -> **83 green** (`tests/test_server_limits.py`, 12 new:
+- Tests: 71 -> **84 green** (`tests/test_server_limits.py`, 13 new:
   burst-then-429, bucket refill under injected clock, quota after
   2 successes, failures don't burn quota, usage endpoint + auth,
   503 + quota refund with the single slot held, usage survives
@@ -72,6 +72,17 @@ with in-memory counting.
   (reservation is race-proof); usage log holds exactly 2 lines,
   key hash only. Smoke also exposed block-buffered stdout under
   redirection -> `PYTHONUNBUFFERED=1` in the Dockerfile.
+
+- **Worker-process pool** (`--workers N` / `HUMTO_WORKERS`,
+  Dockerfile defaults 4): a load check after the first PR merged
+  found 4 parallel identifies at catalog scale took 2.9s each
+  threaded vs 0.51s solo, and BLAS thread caps (1 and 2) did not
+  help — Python-level GIL contention. Forked workers inherit the
+  Matcher copy-on-write and run the whole extract+identify
+  pipeline; same 4 parallel identifies: 1.3s wall on this 1.5-CPU
+  VM (2.2x threaded throughput, scales with real cores).
+  `max_concurrent` auto-covers the worker count. Default stays 1
+  (in-process) outside the container.
 
 ## Still blocked / next
 

@@ -27,7 +27,15 @@ cannot race past the limit. Matcher.identify is read-only over
 shared arrays, so a threading server can serve concurrent
 identifications off one Matcher, up to max_concurrent at a time;
 beyond that, requests get 503 + Retry-After instead of queueing
-unboundedly behind CPU-bound work.
+unboundedly behind CPU-bound work. Threads still share the GIL,
+though: measured 2026-12-30 on the 12.7k catalog, 4 parallel
+identifies took 2.9s each threaded vs 0.51s solo (BLAS thread caps
+did not help -- the contention is Python-level). So serve.py can
+run identification in a forked worker-process pool (--workers N):
+workers inherit the loaded Matcher copy-on-write, and the same 4
+parallel identifies took 1.3s wall on a 1.5-CPU VM (2.2x threaded
+throughput; scales with real cores). IdentifyServer takes an
+identify_fn so the pool is wiring, not a server rewrite.
 """
 
 from __future__ import annotations
@@ -53,6 +61,52 @@ DEFAULT_RATE_PER_MINUTE = 60
 DEFAULT_MAX_CONCURRENT = 4
 
 
+class TooFewNotes(Exception):
+    """Audio decoded but no melody heard; carries the note count."""
+
+    def __init__(self, notes_extracted: int):
+        super().__init__("too few notes")
+        self.notes_extracted = notes_extracted
+
+
+def identify_audio(matcher: Matcher, body: bytes, top_k: int):
+    """The CPU pipeline: extract notes, match. Returns (matches,
+    notes_extracted); raises ValueError (invalid audio) or
+    TooFewNotes. Top-level and side-effect free so it can run in a
+    worker process unchanged."""
+    notes, coarse = extract_hypotheses_from_audio_bytes(body)
+    if len(notes) < 3:
+        raise TooFewNotes(len(notes))
+    return matcher.identify_ensemble(notes, coarse, top_k=top_k), len(notes)
+
+
+_WORKER_MATCHER: Matcher | None = None
+
+
+def _identify_worker(body: bytes, top_k: int):
+    assert _WORKER_MATCHER is not None  # set before fork
+    return identify_audio(_WORKER_MATCHER, body, top_k)
+
+
+def make_worker_pool(matcher: Matcher, workers: int):
+    """ProcessPoolExecutor of forked workers sharing `matcher`
+    copy-on-write. Returns (identify_fn, pool); caller shuts the
+    pool down. Fork is required -- spawn would re-import and need
+    the catalog reloaded per worker -- so this is Unix-only."""
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+
+    global _WORKER_MATCHER
+    _WORKER_MATCHER = matcher
+    pool = ProcessPoolExecutor(max_workers=workers,
+                               mp_context=mp.get_context("fork"))
+
+    def identify_fn(body: bytes, top_k: int):
+        return pool.submit(_identify_worker, body, top_k).result()
+
+    return identify_fn, pool
+
+
 def _key_id(key: str) -> str:
     """Stable non-secret identifier for an API key (usage/rate buckets)."""
     return hashlib.sha256((key or "open").encode()).hexdigest()[:16]
@@ -68,6 +122,7 @@ class IdentifyServer(ThreadingHTTPServer):
                  daily_quota: int | None = None,
                  max_concurrent: int = DEFAULT_MAX_CONCURRENT,
                  usage_log_path: str | None = None,
+                 identify_fn=None,
                  clock=time.time):
         if rate_per_minute < 1:
             raise ValueError("rate_per_minute must be >= 1")
@@ -82,6 +137,11 @@ class IdentifyServer(ThreadingHTTPServer):
         self.daily_quota = daily_quota
         self.max_concurrent = max_concurrent
         self.usage_log_path = usage_log_path
+        # (body, top_k) -> (matches, notes_extracted); default runs
+        # the pipeline in the handler thread, serve.py --workers
+        # passes a process-pool version.
+        self.identify_fn = identify_fn or (
+            lambda body, top_k: identify_audio(matcher, body, top_k))
         self.clock = clock
         # key hash -> total successful identifications (all time)
         self.usage: dict[str, int] = {}
@@ -326,18 +386,17 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                 t0 = time.time()
                 try:
-                    notes, coarse = extract_hypotheses_from_audio_bytes(body)
-                except ValueError as e:
-                    self._error(400, "invalid_audio", str(e))
-                    return
-                if len(notes) < 3:
+                    matches, notes_extracted = self.server.identify_fn(
+                        body, top_k)
+                except TooFewNotes as e:
                     self._error(422, "too_few_notes",
                                 "could not hear a melody; hum 10-15s, one clear "
                                 "melodic line",
-                                notes_extracted=len(notes))
+                                notes_extracted=e.notes_extracted)
                     return
-                matches = self.server.matcher.identify_ensemble(
-                    notes, coarse, top_k=top_k)
+                except ValueError as e:
+                    self._error(400, "invalid_audio", str(e))
+                    return
             finally:
                 self.server._slots.release()
             self.server.commit_usage(key, day)
@@ -354,7 +413,7 @@ class _Handler(BaseHTTPRequestHandler):
                     }
                     for rank, m in enumerate(matches, 1)
                 ],
-                "notes_extracted": len(notes),
+                "notes_extracted": notes_extracted,
                 "elapsed_ms": round((time.time() - t0) * 1000),
             }, headers=rate_headers)
         finally:
