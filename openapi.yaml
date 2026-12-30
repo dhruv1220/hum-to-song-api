@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: Hum-to-Song API
+  version: 0.1.0
+  description: |
+    Send 10-15s of hummed, sung, or whistled audio, get ranked song
+    candidates back. Raw audio bytes in the request body (WAV, m4a,
+    mp3, ogg, webm); no multipart, no base64.
+
+    Auth is an API key in the `X-API-Key` header. Each key has a
+    per-minute rate limit and (on the free tier) a daily quota of
+    successful identifications; failed identifications (invalid
+    audio, too few notes, overload) never count against the quota.
+    Check `GET /v1/usage` for your remaining quota.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local dev server (python3 serve.py)
+security:
+  - ApiKeyAuth: []
+paths:
+  /healthz:
+    get:
+      summary: Liveness and catalog size (no auth)
+      security: []
+      responses:
+        '200':
+          description: Server is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/usage:
+    get:
+      summary: Your identifications today and remaining quota
+      responses:
+        '200':
+          description: Usage for the calling API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/identify-hum:
+    post:
+      summary: Identify a hum
+      parameters:
+        - name: top_k
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+          description: Number of ranked candidates to return
+      requestBody:
+        required: true
+        content:
+          audio/wav:
+            schema:
+              type: string
+              format: binary
+          audio/mp4:
+            schema:
+              type: string
+              format: binary
+          audio/mpeg:
+            schema:
+              type: string
+              format: binary
+          audio/ogg:
+            schema:
+              type: string
+              format: binary
+          audio/webm:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Ranked candidates, best first
+          headers:
+            X-RateLimit-Limit:
+              schema: {type: integer}
+              description: Identifications per minute for your key
+            X-RateLimit-Remaining:
+              schema: {type: integer}
+              description: Burst tokens remaining
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentifyResult'
+        '400':
+          description: Invalid top_k, Content-Length, or audio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '411':
+          description: Content-Length header required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Body too large (hum 10-15s)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: No melody could be heard in the audio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit or daily quota exceeded
+          headers:
+            Retry-After:
+              schema: {type: integer}
+              description: Seconds to wait before retrying
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Too many identifications in flight; retry shortly
+          headers:
+            Retry-After:
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  responses:
+    Unauthorized:
+      description: Missing or invalid X-API-Key header
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Health:
+      type: object
+      properties:
+        request_id: {type: string}
+        status: {type: string, example: ok}
+        songs: {type: integer}
+        auth: {type: string, enum: [api-key, open]}
+        identifications_served: {type: integer}
+    Usage:
+      type: object
+      properties:
+        request_id: {type: string}
+        identifications_today: {type: integer}
+        daily_quota:
+          type: [integer, 'null']
+          description: Null means unlimited
+        remaining_today:
+          type: [integer, 'null']
+        rate_per_minute: {type: integer}
+    Match:
+      type: object
+      properties:
+        rank: {type: integer}
+        id: {type: string}
+        title: {type: string}
+        segment: {type: string}
+        confidence:
+          type: number
+          description: Calibrated 0-1 confidence this is the song
+        cost_per_interval: {type: number}
+    IdentifyResult:
+      type: object
+      properties:
+        request_id: {type: string}
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Match'
+        notes_extracted: {type: integer}
+        elapsed_ms: {type: integer}
+    Error:
+      type: object
+      properties:
+        request_id: {type: string}
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [unauthorized, invalid_top_k, invalid_content_length,
+                     length_required, body_too_large, incomplete_body,
+                     invalid_audio, too_few_notes, rate_limited,
+                     quota_exceeded, overloaded, method_not_allowed,
+                     not_found]
+            message: {type: string}
+        notes_extracted:
+          type: integer
+          description: Present on too_few_notes

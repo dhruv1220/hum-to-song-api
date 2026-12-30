@@ -1,0 +1,7 @@
+data/
+results/
+tests/
+gate-kit/
+__pycache__/
+*.pyc
+.git/

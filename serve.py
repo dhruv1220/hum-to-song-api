@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve the hum-to-song API locally: POST /v1/identify-hum.
+"""Serve the hum-to-song API: POST /v1/identify-hum.
 
 Usage: python3 serve.py [--host 127.0.0.1] [--port 8000] [--catalog PATH]
 API keys come from the HUMTO_API_KEYS env var (comma-separated); unset
@@ -7,8 +7,19 @@ means open dev mode (anyone who can reach the port can identify).
 Searches the seed DB plus the ingested catalog when present, like
 identify.py (--catalog none for seed-only).
 
-    HUMTO_API_KEYS=dev-key python3 serve.py
-    curl -X POST --data-binary @hum.wav -H "X-API-Key: dev-key" \
+Hosted-shape knobs (flag wins over env):
+  --rate-per-minute / HUMTO_RATE_PER_MINUTE  per-key limit (default 60)
+  --daily-quota     / HUMTO_DAILY_QUOTA      per-key identifications/day
+                                             (default unlimited; the
+                                             free tier is e.g. 100)
+  --max-concurrent  / HUMTO_MAX_CONCURRENT   identifications in flight
+                                             (default 4; beyond -> 503)
+  --usage-log       / HUMTO_USAGE_LOG        append-only usage log path;
+                                             survives restarts, stores
+                                             key hashes only
+
+    HUMTO_API_KEYS=dev-key HUMTO_DAILY_QUOTA=100 python3 serve.py
+curl -X POST --data-binary @hum.wav -H "X-API-Key: <key>" \
         http://127.0.0.1:8000/v1/identify-hum
 """
 
@@ -21,7 +32,18 @@ import sys
 from humto.catalog import default_catalog_path, load_matcher
 from humto.match import Matcher
 from humto.melodies import SEED_SONGS
-from humto.server import IdentifyServer
+from humto.server import (DEFAULT_MAX_CONCURRENT, DEFAULT_RATE_PER_MINUTE,
+                          IdentifyServer)
+
+
+def _env_int(name: str, default: int | None) -> int | None:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        raise SystemExit(f"{name} must be an integer, got {raw!r}")
 
 
 def main() -> int:
@@ -30,7 +52,23 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8000)
     ap.add_argument("--catalog", default=None,
                     help="catalog .npz/.jsonl path, or 'none' for seed-only")
+    ap.add_argument("--rate-per-minute", type=int, default=None)
+    ap.add_argument("--daily-quota", type=int, default=None)
+    ap.add_argument("--max-concurrent", type=int, default=None)
+    ap.add_argument("--usage-log", default=None)
     args = ap.parse_args()
+
+    rate = args.rate_per_minute
+    if rate is None:
+        rate = _env_int("HUMTO_RATE_PER_MINUTE", DEFAULT_RATE_PER_MINUTE)
+    quota = args.daily_quota
+    if quota is None:
+        quota = _env_int("HUMTO_DAILY_QUOTA", None)
+    max_concurrent = args.max_concurrent
+    if max_concurrent is None:
+        max_concurrent = _env_int("HUMTO_MAX_CONCURRENT",
+                                  DEFAULT_MAX_CONCURRENT)
+    usage_log = args.usage_log or os.environ.get("HUMTO_USAGE_LOG") or None
 
     catalog = args.catalog or default_catalog_path()
     if catalog != "none" and os.path.exists(catalog):
@@ -47,10 +85,22 @@ def main() -> int:
     if not keys:
         print("WARNING: HUMTO_API_KEYS unset -- open dev mode, no auth",
               file=sys.stderr)
-    server = IdentifyServer((args.host, args.port), matcher, api_keys=keys)
+    try:
+        server = IdentifyServer((args.host, args.port), matcher,
+                                api_keys=keys, rate_per_minute=rate,
+                                daily_quota=quota,
+                                max_concurrent=max_concurrent,
+                                usage_log_path=usage_log)
+    except ValueError as e:
+        raise SystemExit(str(e))
     print(f"hum-to-song API on http://{args.host}:{args.port} "
-          f"({len(songs)} songs, auth={'api-key' if keys else 'open'})")
-    print("POST /v1/identify-hum with raw audio bytes (WAV/m4a/mp3/ogg/webm); GET /healthz")
+          f"({len(songs)} songs, auth={'api-key' if keys else 'open'}, "
+          f"rate={rate}/min/key, "
+          f"daily_quota={quota if quota is not None else 'unlimited'}, "
+          f"max_concurrent={max_concurrent}, "
+          f"usage_log={usage_log or 'in-memory'})")
+    print("POST /v1/identify-hum with raw audio bytes (WAV/m4a/mp3/ogg/webm); "
+          "GET /healthz; GET /v1/usage")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
