@@ -246,6 +246,14 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
       coverage probes; `benchmark_human.py --preflight` guards trial
       quota). Waiting on trial signup + recordings.
 - [ ] Verified Bollywood catalog
+- [x] Multi-source catalog merge (2026-12-31): `ingest.py --source
+      --metadata --merge-into` with provenance/year tagging,
+      cross-source exact + near-duplicate dropping, coverage by
+      source/decade; `metadata_from_xlsx.py` converts a corpus index
+      spreadsheet to the metadata sidecar. POP909 identified as the
+      best second source (909 pop songs, labeled MELODY track, MIT);
+      no commercially usable modern-pop corpus exists, so recency
+      past ~2010 stays v2 (`results/catalog-merge-2026-12-31.md`)
 - [x] Local API server: `POST /v1/identify-hum`, API-key auth,
       per-key usage counting, stdlib-only (`serve.py`, 2026-12-24)
 - [x] Hosted shape (2026-12-30): per-key rate limiting (429 +
