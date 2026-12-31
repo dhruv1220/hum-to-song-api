@@ -24,12 +24,32 @@ Data attribution: Lakh MIDI Dataset (CC-BY 4.0), Colin Raffel,
 https://colinraffel.com/projects/lmd/ — the catalog file itself is a
 derived work and is not committed to the repo (see .gitignore).
 
+Multi-source catalogs (2026-12-31): a second corpus merges into the
+existing catalog instead of replacing it. Each row carries "source"
+(provenance) and, when known, "year" so coverage by decade is
+measurable. Corpora whose folders are opaque ids (e.g. POP909's
+numbered song folders) supply title/artist/year through a metadata
+sidecar CSV keyed by path relative to the corpus root:
+
+    path,title,artist,year
+    001/001.mid,Some Song,Some Artist,2009
+
+Merge rules: the existing catalog wins. A new row is dropped when its
+exact collapsed-interval melody already exists, or when it shares a
+normalized (artist, title) with an existing row whose melody is
+near-identical (same trigram-Jaccard gate as merge_near_duplicates).
+Same title but a genuinely different arrangement is kept. An id that
+collides with a different song gets a "--<source>" suffix.
+
 Usage: python3 ingest.py data/clean_midi [--out data/catalog.jsonl] [--limit N]
+       python3 ingest.py data/pop909/POP909 --source pop909 \
+           --metadata pop909-metadata.csv --merge-into data/catalog.jsonl
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -145,9 +165,7 @@ def merge_near_duplicates(rows: list[dict]) -> tuple[list[dict], int]:
     groups: dict[tuple[str, str], list[dict]] = {}
     order: list[tuple[str, str]] = []
     for row in rows:
-        title = re.sub(r"\s+", " ",
-                       re.sub(r"\.\d+$", "", row["title"].strip()).lower())
-        key = (row["artist"].lower(), title)
+        key = _title_key(row)
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -182,7 +200,101 @@ def merge_near_duplicates(rows: list[dict]) -> tuple[list[dict], int]:
     return kept, dropped
 
 
-def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
+def _title_key(row: dict) -> tuple[str, str]:
+    title = re.sub(r"\s+", " ",
+                   re.sub(r"\.\d+$", "", row["title"].strip()).lower())
+    return (row["artist"].lower(), title)
+
+
+def load_metadata(path: str) -> dict[str, dict]:
+    """Metadata sidecar CSV: path,title,artist,year (year optional).
+
+    Keys are paths relative to the corpus root, normalized to forward
+    slashes. Rows with an empty title are ignored.
+    """
+    out: dict[str, dict] = {}
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            rel = (row.get("path") or "").strip().replace("\\", "/")
+            title = (row.get("title") or "").strip()
+            if not rel or not title:
+                continue
+            entry = {"title": title,
+                     "artist": (row.get("artist") or "").strip()}
+            year = (row.get("year") or "").strip()
+            if year.isdigit():
+                entry["year"] = int(year)
+            out[rel] = entry
+    return out
+
+
+def merge_rows(existing: list[dict],
+               new: list[dict]) -> tuple[list[dict], dict]:
+    """Merge new-source rows into the existing catalog (existing wins).
+
+    Returns (merged rows, stats). See module docstring for the rules.
+    """
+    stats = {"merge_added": 0, "merge_exact_dupes": 0,
+             "merge_near_dupes": 0, "merge_id_collisions": 0}
+    melody_keys = {melody_key([(int(p), float(d)) for p, d in r["notes"]])
+                   for r in existing}
+    by_title: dict[tuple[str, str], list[dict]] = {}
+    for row in existing:
+        by_title.setdefault(_title_key(row), []).append(row)
+    ids = {r["id"] for r in existing}
+    merged = list(existing)
+    for row in new:
+        notes = [(int(p), float(d)) for p, d in row["notes"]]
+        if melody_key(notes) in melody_keys:
+            stats["merge_exact_dupes"] += 1
+            continue
+        tri = _interval_trigrams(notes)
+        near = False
+        for other in by_title.get(_title_key(row), []):
+            other_tri = _interval_trigrams(
+                [(int(p), float(d)) for p, d in other["notes"]])
+            union = tri | other_tri
+            if union and len(tri & other_tri) / len(union) >= NEAR_DUP_JACCARD:
+                near = True
+                break
+        if near:
+            stats["merge_near_dupes"] += 1
+            continue
+        if row["id"] in ids:
+            row = dict(row, id=f"{row['id']}--{row.get('source', 'new')}")
+            stats["merge_id_collisions"] += 1
+            if row["id"] in ids:  # suffixed id also taken; skip, never clash
+                stats["merge_exact_dupes"] += 1
+                continue
+        merged.append(row)
+        ids.add(row["id"])
+        melody_keys.add(melody_key(notes))
+        by_title.setdefault(_title_key(row), []).append(row)
+        stats["merge_added"] += 1
+    return merged, stats
+
+
+def catalog_coverage(rows: list[dict]) -> dict:
+    """Song counts by source and by decade (year-known rows only)."""
+    by_source: dict[str, int] = {}
+    by_decade: dict[str, int] = {}
+    year_known = 0
+    for row in rows:
+        source = row.get("source", "unknown")
+        by_source[source] = by_source.get(source, 0) + 1
+        year = row.get("year")
+        if isinstance(year, int):
+            year_known += 1
+            decade = f"{year // 10 * 10}s"
+            by_decade[decade] = by_decade.get(decade, 0) + 1
+    return {"songs": len(rows), "by_source": by_source,
+            "year_known": year_known,
+            "by_decade": dict(sorted(by_decade.items()))}
+
+
+def ingest(root: str, out_path: str, limit: int | None = None,
+           source: str = "lakh", metadata: dict[str, dict] | None = None,
+           merge_into: str | None = None) -> dict:
     seen: set[tuple[str, str]] = set()
     stats = {"files": 0, "kept": 0, "parse_errors": 0, "filtered": 0,
              "dupes": 0, "melody_dupes": 0, "near_dupes": 0}
@@ -197,6 +309,11 @@ def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
                 break
             artist = os.path.basename(dirpath)
             title = os.path.splitext(name)[0]
+            rel = os.path.relpath(os.path.join(dirpath, name), root)
+            meta = (metadata or {}).get(rel.replace(os.sep, "/"), {})
+            if meta:
+                title = meta["title"]
+                artist = meta["artist"] or artist
             key = (artist.lower(), title.lower())
             if key in seen:
                 stats["dupes"] += 1
@@ -220,16 +337,31 @@ def ingest(root: str, out_path: str, limit: int | None = None) -> dict:
             if not melody:
                 stats["filtered"] += 1
                 continue
-            rows.append({
+            row = {
                 "id": f"{slug(artist)}--{slug(title)}",
                 "title": title,
                 "artist": artist,
                 "segment": "catalog",
+                "source": source,
                 "notes": [[p, round(d, 3)] for p, d in melody],
-            })
+            }
+            if "year" in meta:
+                row["year"] = meta["year"]
+            rows.append(row)
     rows, stats["melody_dupes"] = dedupe_melodies(rows)
     rows, stats["near_dupes"] = merge_near_duplicates(rows)
     stats["kept"] = len(rows)
+    if merge_into:
+        with open(merge_into) as f:
+            existing = [json.loads(line) for line in f if line.strip()]
+        rows, merge_stats = merge_rows(existing, rows)
+        stats.update(merge_stats)
+        stats["kept"] = len(rows)
+        if os.path.abspath(merge_into) == os.path.abspath(out_path):
+            with open(merge_into + ".bak-merge", "w") as bak:
+                for row in existing:
+                    bak.write(json.dumps(row) + "\n")
+    stats["coverage"] = catalog_coverage(rows)
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     with open(out_path, "w") as out:
         for row in rows:
@@ -252,5 +384,15 @@ if __name__ == "__main__":
     ap.add_argument("root")
     ap.add_argument("--out", default="data/catalog.jsonl")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--source", default="lakh",
+                    help="provenance tag written to each new row")
+    ap.add_argument("--metadata", default=None,
+                    help="sidecar CSV: path,title,artist,year")
+    ap.add_argument("--merge-into", default=None,
+                    help="existing catalog JSONL to merge new rows into "
+                         "(existing wins; merged result goes to --out)")
     args = ap.parse_args()
-    print(json.dumps(ingest(args.root, args.out, args.limit), indent=2))
+    metadata = load_metadata(args.metadata) if args.metadata else None
+    print(json.dumps(ingest(args.root, args.out, args.limit,
+                            source=args.source, metadata=metadata,
+                            merge_into=args.merge_into), indent=2))
