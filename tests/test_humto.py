@@ -82,6 +82,20 @@ class TestPitch(unittest.TestCase):
         notes = extract_notes(y.astype(np.float32), SR)
         self.assertEqual([n.midi for n in notes], base)
 
+    def test_noisy_hum_still_extracts_melody(self):
+        # Out-of-band noise must not veto voicing: at SNR 0 dB the
+        # raw signal extracted zero notes (aperiodicity gate); the
+        # band-limit in track_f0 recovers the melody.
+        rng = np.random.default_rng(7)
+        audio, _ = synthesize_hum(BY_ID["ode-to-joy"], "good", rng)
+        noise = np.random.default_rng(1).standard_normal(len(audio))
+        noise *= np.sqrt(np.mean(audio**2)) / np.sqrt(np.mean(noise**2))
+        noisy = np.clip(audio + noise, -1, 1).astype(np.float32)  # SNR 0
+        notes = extract_notes(noisy, SR)
+        self.assertGreaterEqual(len(notes), 8)
+        top = Matcher(SEED_SONGS).identify(notes, top_k=5)
+        self.assertIn("ode-to-joy", [m.song.id for m in top])
+
     def test_quiet_noise_not_amplified_into_notes(self):
         rng = np.random.default_rng(3)
         for level in (0.01, 0.0001, 1e-6):

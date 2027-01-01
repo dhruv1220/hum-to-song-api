@@ -58,3 +58,28 @@ Content-Length, 5/5 passes).
 Synthesized proxy only — the human 50-hum gate vs ACRCloud is still
 the decision, still waiting on trial signup + recordings. This fix
 means recording level won't contaminate that measurement.
+
+## Addendum: band-limiting (same session)
+
+The SNR rows above pointed at the next hole: at SNR 0 dB extraction
+returned nothing at all — out-of-band noise energy destroys YIN's
+aperiodicity voicing gate before it masks the melody. `band_limit()`
+(zero-phase FFT, raised-cosine transitions 40-70 Hz / 1400-1800 Hz,
+reflection padding) now runs in `track_f0` after normalization.
+
+Two independent 60-hum proxy sets (seed DB), raw -> band-limited:
+
+| condition | set 1 top-1 | set 2 (fresh seed) top-1 |
+|---|---|---|
+| clean | 57/60 -> 57/60 | 51/60 -> 51/60 |
+| white SNR 10 dB | 54/60 -> 56/60 | 53/60 -> 53/60 |
+| white SNR 5 dB | 22/60 -> 52/60 | 17/60 -> 53/60 |
+| white SNR 0 dB | 0/60 -> 43/60 | 0/60 -> 48/60 |
+| pink SNR 0 dB | — | 0/60 -> 20/60 |
+
+Noise-only (white/pink, 20 clips each) still extracts zero notes —
+band-limiting does not make noise look voiced. Shipped implementation
+reproduces the probe (SNR 0: 44/60 on set 1). 101 tests green.
+Caveat: synth hums are tone-like; real voices carry more harmonic
+energy above 1400 Hz, but YIN needs the fundamental, which the
+passband preserves up to FMAX. The human gate will tell.
