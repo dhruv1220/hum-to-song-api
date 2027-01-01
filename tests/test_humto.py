@@ -57,6 +57,37 @@ class TestPitch(unittest.TestCase):
     def test_silence_no_notes(self):
         self.assertEqual(extract_notes(np.zeros(SR, dtype=np.float32), SR), [])
 
+    def test_quiet_and_dc_offset_hum_extracts_same_melody(self):
+        # Recording level is not signal: a hum peaking at -46 dBFS
+        # (gain 0.01) or sitting on a DC offset must extract the
+        # same notes as the full-level original. Before level
+        # normalization the absolute RMS gate returned zero notes.
+        rng = np.random.default_rng(7)
+        audio, _ = synthesize_hum(BY_ID["ode-to-joy"], "good", rng)
+        base = [n.midi for n in extract_notes(audio, SR)]
+        self.assertGreaterEqual(len(base), 10)
+        for degraded in (audio * 0.01,
+                         audio * 0.003,
+                         np.clip(audio * 0.05 + 0.2, -1, 1),
+                         np.clip(audio * 4, -1, 1)):
+            notes = extract_notes(degraded.astype(np.float32), SR)
+            self.assertEqual([n.midi for n in notes], base)
+
+    def test_click_does_not_set_level(self):
+        rng = np.random.default_rng(11)
+        audio, _ = synthesize_hum(BY_ID["ode-to-joy"], "good", rng)
+        base = [n.midi for n in extract_notes(audio, SR)]
+        y = (audio * 0.01).copy()
+        y[100], y[101] = 1.0, -1.0  # full-scale click before quiet hum
+        notes = extract_notes(y.astype(np.float32), SR)
+        self.assertEqual([n.midi for n in notes], base)
+
+    def test_quiet_noise_not_amplified_into_notes(self):
+        rng = np.random.default_rng(3)
+        for level in (0.01, 0.0001, 1e-6):
+            x = (rng.standard_normal(SR * 5) * level).astype(np.float32)
+            self.assertEqual(extract_notes(x, SR), [])
+
     def test_short_stepwise_notes_survive_segmentation(self):
         # 90ms stepwise notes are real melody; the old 0.12s
         # de-flutter window absorbed them into neighbours

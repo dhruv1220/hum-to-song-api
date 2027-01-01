@@ -246,6 +246,11 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
       coverage probes; `benchmark_human.py --preflight` guards trial
       quota). Waiting on trial signup + recordings.
 - [ ] Verified Bollywood catalog
+- [x] Level normalization (2027-01-01): DC removal + robust-peak
+      scaling at extraction entry, so recording level can't zero out
+      a quiet hum (gain 0.01 proxy hums went 0/60 -> 57/60 top-1,
+      clean unchanged; noise/silence still extract nothing)
+      (`results/level-normalization-2027-01-01.md`)
 - [x] Multi-source catalog merge (2026-12-31): `ingest.py --source
       --metadata --merge-into` with provenance/year tagging,
       cross-source exact + near-duplicate dropping, coverage by
