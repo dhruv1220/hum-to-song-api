@@ -221,7 +221,25 @@ class TestRequestShape(ServerCase):
                 b"Host: 127.0.0.1\r\n"
                 b"X-API-Key: " + KEY.encode() + b"\r\n"
                 b"Content-Length: -1\r\n\r\n")
-            response = sock.recv(4096).decode(errors="replace")
+            # Read headers + full body: they can arrive in separate
+            # TCP segments (buffered wfile), so one recv() is racy.
+            raw = b""
+            while b"\r\n\r\n" not in raw:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                raw += chunk
+            head, _, body = raw.partition(b"\r\n\r\n")
+            length = next((int(line.split(b":", 1)[1]) for line
+                           in head.split(b"\r\n")
+                           if line.lower().startswith(b"content-length:")),
+                          0)
+            while len(body) < length:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                body += chunk
+            response = (head + b"\r\n\r\n" + body).decode(errors="replace")
         self.assertIn(" 400 ", response.splitlines()[0])
         self.assertIn("invalid_content_length", response)
 

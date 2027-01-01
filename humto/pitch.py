@@ -107,9 +107,40 @@ def _yin_f0(frame: np.ndarray, sr: int) -> tuple[float, float]:
     return sr / (tau + shift), aperiodicity
 
 
+def normalize_level(x: np.ndarray) -> np.ndarray:
+    """Remove DC and scale to a fixed robust peak (0.5).
+
+    Recording level is not signal: phone hums arrive anywhere from
+    clipping to -40 dBFS, and the frame RMS gate below is absolute,
+    so an un-normalized quiet hum extracts zero notes (measured
+    2027-01-01: proxy hums at gain 0.01, peak -46 dBFS, went
+    57/60 -> 0/60 top-1; quiet + DC offset 57/60 unextractable).
+    The peak is the 99.5th percentile of |x| so a click/pop cannot
+    set the level, and gain is capped: near-digital-silence
+    (robust peak < 1e-5) is returned DC-removed but unamplified,
+    so silence and room tone stay below the RMS gate instead of
+    being boosted into it. YIN's aperiodicity gate remains the
+    voicing decision for amplified noise.
+    """
+    if len(x) == 0:
+        return x
+    x = x.astype(np.float64, copy=False)
+    x = x - float(np.mean(x))
+    peak = float(np.percentile(np.abs(x), 99.5))
+    if peak < 1e-5:
+        return x.astype(np.float32)
+    gain = min(0.5 / peak, 1000.0)
+    return (x * gain).astype(np.float32)
+
+
 def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0,
              aper_max: float = 0.22) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """-> (times_s, f0_hz [0=unvoiced], rms) per frame."""
+    """-> (times_s, f0_hz [0=unvoiced], rms) per frame.
+
+    Input is level-normalized first (see normalize_level), so the
+    RMS gate is relative to the recording's own peak, not to
+    full scale."""
+    x = normalize_level(x)
     frame_len = int(sr * 0.064)  # 64 ms window: >= 4 periods at 65 Hz
     hop = max(1, int(sr * hop_ms / 1000.0))
     if len(x) < frame_len:
