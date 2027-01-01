@@ -133,14 +133,47 @@ def normalize_level(x: np.ndarray) -> np.ndarray:
     return (x * gain).astype(np.float32)
 
 
+def band_limit(x: np.ndarray, sr: int) -> np.ndarray:
+    """Zero-phase FFT band-limit to the hum band (raised-cosine
+    transitions 40-70 Hz and 1400-1800 Hz).
+
+    YIN tracks the fundamental (FMIN-FMAX = 65-1200 Hz); energy
+    outside that band is room noise, handling rumble, and hiss,
+    and it destroys the aperiodicity voicing gate long before it
+    masks the melody. Measured 2027-01-01 (two 60-hum proxy sets,
+    seed DB): white noise SNR 5 dB top-1 22/60 and 17/60 raw ->
+    52/60 and 53/60 band-limited; SNR 0 dB 0/60 (all frames
+    rejected as unvoiced) -> 43/60 and 48/60; pink noise SNR 0
+    0/60 -> 20/60; clean identical; noise-only still extracts
+    zero notes. Reflection padding keeps the circular FFT from
+    wrapping the clip's end into its start.
+    """
+    n = len(x)
+    if n < 64:
+        return x
+    pad = min(n, sr // 2)
+    xp = np.pad(x.astype(np.float64), pad, mode="reflect")
+    spectrum = np.fft.rfft(xp)
+    freqs = np.fft.rfftfreq(len(xp), 1.0 / sr)
+    gain = np.ones_like(freqs)
+    lo = (freqs - 40.0) / 30.0            # 0 at 40 Hz, 1 at 70 Hz
+    hi = (1800.0 - freqs) / 400.0         # 1 at 1400 Hz, 0 at 1800 Hz
+    for ramp in (lo, hi):
+        t = np.clip(ramp, 0.0, 1.0)
+        gain *= 0.5 - 0.5 * np.cos(np.pi * t)
+    y = np.fft.irfft(spectrum * gain, len(xp))
+    return np.ascontiguousarray(y[pad:pad + n], dtype=np.float32)
+
+
 def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0,
              aper_max: float = 0.22) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """-> (times_s, f0_hz [0=unvoiced], rms) per frame.
 
-    Input is level-normalized first (see normalize_level), so the
-    RMS gate is relative to the recording's own peak, not to
-    full scale."""
-    x = normalize_level(x)
+    Input is level-normalized and band-limited first (see
+    normalize_level / band_limit), so the RMS gate is relative to
+    the recording's own peak, not to full scale, and out-of-band
+    noise cannot veto voicing."""
+    x = band_limit(normalize_level(x), sr)
     frame_len = int(sr * 0.064)  # 64 ms window: >= 4 periods at 65 Hz
     hop = max(1, int(sr * hop_ms / 1000.0))
     if len(x) < frame_len:
