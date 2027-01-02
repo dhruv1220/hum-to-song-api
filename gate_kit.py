@@ -96,8 +96,8 @@ def self_check(matcher, song: Song, title: str,
                rng: np.random.Generator) -> bool:
     """Clean synth hum of the hook must come back top-5 for `title`."""
     audio, _ = synthesize_hum(song, "good", rng, excerpt_mode="hook")
-    notes, coarse = extract_hypotheses(audio, 16000)
-    top = matcher.identify_ensemble(notes, coarse, top_k=5)
+    notes, coarse, wide = extract_hypotheses(audio, 16000)
+    top = matcher.identify_ensemble(notes, coarse, wide, top_k=5)
     return any(title_matches(m.song.title, title) for m in top)
 
 

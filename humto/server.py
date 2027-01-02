@@ -74,10 +74,12 @@ def identify_audio(matcher: Matcher, body: bytes, top_k: int):
     notes_extracted); raises ValueError (invalid audio) or
     TooFewNotes. Top-level and side-effect free so it can run in a
     worker process unchanged."""
-    notes, coarse = extract_hypotheses_from_audio_bytes(body)
-    if len(notes) < 3:
-        raise TooFewNotes(len(notes))
-    return matcher.identify_ensemble(notes, coarse, top_k=top_k), len(notes)
+    notes, coarse, wide = extract_hypotheses_from_audio_bytes(body)
+    heard = max(len(notes), len(wide))
+    if heard < 3:
+        raise TooFewNotes(heard)
+    return (matcher.identify_ensemble(notes, coarse, wide, top_k=top_k),
+            heard)
 
 
 _WORKER_MATCHER: Matcher | None = None

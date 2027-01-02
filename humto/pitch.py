@@ -16,7 +16,20 @@ from dataclasses import dataclass
 
 import numpy as np
 
-FMIN, FMAX = 65.0, 1200.0  # hum/sing/whistle range
+FMIN, FMAX = 65.0, 1200.0  # hum/sing range (default track)
+# Whistling sits well above singing (fundamentals commonly
+# 1-3 kHz), but widening the default track to cover it lets
+# broadband noise back in: measured 2027-01-02, a single
+# 65-3000 Hz track took white-noise SNR 0 dB proxy hums from
+# 48/60 top-1 to 0/60 (all frames unvoiced), while the narrow
+# track folds whistled notes above 1200 Hz down an octave
+# inconsistently (whistle proxy +19 semitones: 31/60 top-1,
+# +24: 13/60). So the wide range is a second hypothesis track
+# (extract_hypotheses), fused by matcher confidence only when
+# it actually hears high fundamentals -- never a replacement
+# for the narrow track.
+WIDE_FMAX = 3000.0
+WIDE_BAND_HI = (3200.0, 4000.0)  # band-limit raised-cosine edge
 
 
 @dataclass
@@ -63,10 +76,10 @@ def write_wav(path: str, x: np.ndarray, sr: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def _yin_f0(frame: np.ndarray, sr: int) -> tuple[float, float]:
+def _yin_f0(frame: np.ndarray, sr: int, fmax: float = FMAX) -> tuple[float, float]:
     """YIN on one frame -> (f0_hz or 0 if unvoiced, aperiodicity 0..1)."""
     n = len(frame)
-    tau_min = max(2, int(sr / FMAX))
+    tau_min = max(2, int(sr / fmax))
     tau_max = min(n // 2, int(sr / FMIN))
     if tau_max <= tau_min:
         return 0.0, 1.0
@@ -133,7 +146,8 @@ def normalize_level(x: np.ndarray) -> np.ndarray:
     return (x * gain).astype(np.float32)
 
 
-def band_limit(x: np.ndarray, sr: int) -> np.ndarray:
+def band_limit(x: np.ndarray, sr: int,
+               hi: tuple[float, float] = (1400.0, 1800.0)) -> np.ndarray:
     """Zero-phase FFT band-limit to the hum band (raised-cosine
     transitions 40-70 Hz and 1400-1800 Hz).
 
@@ -157,8 +171,8 @@ def band_limit(x: np.ndarray, sr: int) -> np.ndarray:
     freqs = np.fft.rfftfreq(len(xp), 1.0 / sr)
     gain = np.ones_like(freqs)
     lo = (freqs - 40.0) / 30.0            # 0 at 40 Hz, 1 at 70 Hz
-    hi = (1800.0 - freqs) / 400.0         # 1 at 1400 Hz, 0 at 1800 Hz
-    for ramp in (lo, hi):
+    hi_ramp = (hi[1] - freqs) / (hi[1] - hi[0])  # 1 at hi[0], 0 at hi[1]
+    for ramp in (lo, hi_ramp):
         t = np.clip(ramp, 0.0, 1.0)
         gain *= 0.5 - 0.5 * np.cos(np.pi * t)
     y = np.fft.irfft(spectrum * gain, len(xp))
@@ -166,14 +180,16 @@ def band_limit(x: np.ndarray, sr: int) -> np.ndarray:
 
 
 def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0,
-             aper_max: float = 0.22) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+             aper_max: float = 0.22, fmax: float = FMAX,
+             band_hi: tuple[float, float] = (1400.0, 1800.0),
+             ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """-> (times_s, f0_hz [0=unvoiced], rms) per frame.
 
     Input is level-normalized and band-limited first (see
     normalize_level / band_limit), so the RMS gate is relative to
     the recording's own peak, not to full scale, and out-of-band
     noise cannot veto voicing."""
-    x = band_limit(normalize_level(x), sr)
+    x = band_limit(normalize_level(x), sr, hi=band_hi)
     frame_len = int(sr * 0.064)  # 64 ms window: >= 4 periods at 65 Hz
     hop = max(1, int(sr * hop_ms / 1000.0))
     if len(x) < frame_len:
@@ -188,8 +204,8 @@ def track_f0(x: np.ndarray, sr: int, hop_ms: float = 10.0,
         rms[i] = float(np.sqrt(np.mean(frame**2)))
         if rms[i] < 0.01:
             continue
-        f, aper = _yin_f0(frame * window, sr)
-        if aper < aper_max and FMIN <= f <= FMAX:
+        f, aper = _yin_f0(frame * window, sr, fmax=fmax)
+        if aper < aper_max and FMIN <= f <= fmax:
             f0[i] = f
     return times, f0, rms
 
@@ -351,8 +367,14 @@ def segment_notes(
     return notes
 
 
-def extract_notes(x: np.ndarray, sr: int, **segment_kw) -> list[Note]:
-    times, f0, _ = track_f0(x, sr)
+def extract_notes(x: np.ndarray, sr: int, wide: bool = False,
+                  **segment_kw) -> list[Note]:
+    """Notes from the narrow (singing) track, or with wide=True
+    the whistle-range track (f0 to WIDE_FMAX)."""
+    if wide:
+        times, f0, _ = track_f0(x, sr, fmax=WIDE_FMAX, band_hi=WIDE_BAND_HI)
+    else:
+        times, f0, _ = track_f0(x, sr)
     return segment_notes(times, f0, **segment_kw)
 
 
@@ -369,11 +391,23 @@ COARSE_SEGMENTATION = dict(hysteresis=0.35, flutter_s=0.10,
                            min_note_s=0.09, median_k=7)
 
 
-def extract_hypotheses(x: np.ndarray, sr: int) -> tuple[list[Note], list[Note]]:
-    """(default, coarse) note segmentations from one f0 track."""
+def extract_hypotheses(
+        x: np.ndarray, sr: int,
+) -> tuple[list[Note], list[Note], list[Note]]:
+    """(default, coarse, wide) note hypotheses for one hum.
+
+    Default and coarse are two segmentations of the narrow
+    singing-range track; wide is the whistle-range track
+    (2027-01-02, see WIDE_FMAX). Matcher.identify_ensemble
+    decides which hypotheses to consult: coarse only when the
+    default reading is unconfident, wide only when it hears
+    fundamentals above the narrow range."""
     times, f0, _ = track_f0(x, sr)
+    wide_times, wide_f0, _ = track_f0(x, sr, fmax=WIDE_FMAX,
+                                      band_hi=WIDE_BAND_HI)
     return (segment_notes(times, f0),
-            segment_notes(times, f0, **COARSE_SEGMENTATION))
+            segment_notes(times, f0, **COARSE_SEGMENTATION),
+            segment_notes(wide_times, wide_f0))
 
 
 def extract_notes_from_wav(path: str) -> list[Note]:
@@ -398,13 +432,39 @@ def extract_notes_from_wav_bytes(data: bytes) -> list[Note]:
 # upload must not pin a worker.
 MAX_DECODE_S = 60
 DECODE_TIMEOUT_S = 20
+TARGET_SR = 16000
+
+
+def _normalize_decoded(x: np.ndarray, sr: int) -> tuple[np.ndarray, int]:
+    """Cap duration and downsample to TARGET_SR.
+
+    The ffmpeg path already returns first-60s 16 kHz mono; the
+    native WAV path returned whatever arrived -- a 48 kHz stereo
+    phone WAV cost ~4x the extraction time of the same hum at
+    16 kHz (measured 2027-01-02: 0.45s vs 0.12s/clip, seed DB),
+    and a 25 MB body could carry ~13 minutes of audio into a
+    per-frame Python YIN loop plus a matcher DP linear in query
+    length. Hums are 10-15s; nothing above 8 kHz carries the
+    fundamental (wide track tops out at 3 kHz). FFT truncation
+    is the anti-alias filter. Sample rates below TARGET_SR are
+    kept as-is (8 kHz telephony hums extract fine).
+    """
+    x = x[: MAX_DECODE_S * sr]
+    if sr <= TARGET_SR or len(x) == 0:
+        return np.ascontiguousarray(x, dtype=np.float32), sr
+    n_to = int(round(len(x) * TARGET_SR / sr))
+    spectrum = np.fft.rfft(x.astype(np.float64))
+    keep = n_to // 2 + 1
+    y = np.fft.irfft(spectrum[:keep], n_to) * (n_to / len(x))
+    return np.ascontiguousarray(y, dtype=np.float32), TARGET_SR
 
 
 def decode_audio_bytes(data: bytes) -> tuple[np.ndarray, int]:
     """Audio bytes in any common container -> (mono float32, sr).
 
-    WAV fast path (no subprocess); otherwise ffmpeg decode to
-    16 kHz mono PCM. Raises ValueError with a
+    WAV fast path (no subprocess); otherwise ffmpeg decode.
+    Either way the result is mono, at most MAX_DECODE_S seconds,
+    and at most TARGET_SR Hz. Raises ValueError with a
     client-actionable message when the bytes are not decodable audio
     or ffmpeg is unavailable.
     """
@@ -413,7 +473,8 @@ def decode_audio_bytes(data: bytes) -> tuple[np.ndarray, int]:
     import subprocess
 
     try:
-        return read_wav(io.BytesIO(data))
+        x, sr = read_wav(io.BytesIO(data))
+        return _normalize_decoded(x, sr)
     except (wave.Error, EOFError, ValueError):
         pass
     ffmpeg = shutil.which("ffmpeg")
@@ -465,14 +526,14 @@ def extract_notes_from_audio(path: str) -> list[Note]:
 
 
 def extract_hypotheses_from_audio_bytes(
-        data: bytes) -> tuple[list[Note], list[Note]]:
+        data: bytes) -> tuple[list[Note], list[Note], list[Note]]:
     """extract_hypotheses for in-memory audio in any common container."""
     x, sr = decode_audio_bytes(data)
     return extract_hypotheses(x, sr)
 
 
 def extract_hypotheses_from_audio(
-        path: str) -> tuple[list[Note], list[Note]]:
+        path: str) -> tuple[list[Note], list[Note], list[Note]]:
     """extract_hypotheses for an audio file in any common container."""
     with open(path, "rb") as f:
         return extract_hypotheses_from_audio_bytes(f.read())

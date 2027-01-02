@@ -40,13 +40,13 @@ def main() -> int:
                     help="catalog .npz/.jsonl path, or 'none' for seed-only")
     args = ap.parse_args()
 
-    notes, coarse = extract_hypotheses_from_audio(args.audio)
+    notes, coarse, wide = extract_hypotheses_from_audio(args.audio)
     print(f"extracted {len(notes)} notes: {[n.midi for n in notes]}")
-    if len(notes) < 3:
+    if max(len(notes), len(wide)) < 3:
         print("too few notes to identify — hum 10-15s, one clear melodic line")
         return 1
     matcher = _matcher(args.catalog)
-    for rank, m in enumerate(matcher.identify_ensemble(notes, coarse, top_k=args.top_k), 1):
+    for rank, m in enumerate(matcher.identify_ensemble(notes, coarse, wide, top_k=args.top_k), 1):
         print(f"{rank}. {m.song.title} [{m.song.segment}] "
               f"confidence={m.confidence:.2f} cost/interval={m.cost_per_interval:.2f}")
     return 0
