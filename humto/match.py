@@ -1084,39 +1084,72 @@ class Matcher:
                 mt.confidence = w / total
         return scored[:top_k]
 
+    # Wide (whistle-range) hypothesis gate: consult it only when
+    # at least this fraction of its notes sit above the narrow
+    # track's 1200 Hz ceiling (MIDI 86.4). A normal hum's wide
+    # track hears the same fundamentals as the narrow one, so
+    # the gate stays shut and no second catalog identify is
+    # paid; a whistled hum's wide notes are mostly above the
+    # ceiling. 0.10 (not median) so a melody that only crosses
+    # into whistle range at its peaks still consults wide; a
+    # sung hum's wide track produced zero above-ceiling notes
+    # in 240/240 proxy clips (clean/voice/noisy), so the gate
+    # threshold is not load-bearing for normal hums.
+    WIDE_HIGH_MIDI = 86
+    WIDE_HIGH_FRACTION = 0.10
+
     def identify_ensemble(self, base_notes: list[Note],
                           coarse_notes: list[Note],
+                          wide_notes: list[Note] | None = None,
                           top_k: int = 5) -> list[Match]:
-        """identify() over two segmentations of one hum, fused.
+        """identify() over alternative readings of one hum, fused.
 
-        One segmentation is a point estimate of an ambiguous f0 track.
-        The coarse reading (humto.pitch.COARSE_SEGMENTATION) recovers
-        drift-y hums the default loses but eats fast melody, so it is
-        only consulted when the default reading is unconfident
-        (top-1 confidence < ENSEMBLE_GATE, ~40% of proxy queries --
-        the latency cost is one extra identify() on those, none on
-        confident ones). Fusion is max-confidence with coarse
-        confidences scaled by COARSE_CONF_WEIGHT; rank fusion (RRF)
-        and min-score fusion both lost to this on the tuning sets
-        because the coarse list's tail is mostly impostors and only
-        its confident head carries signal.
+        One segmentation is a point estimate of an ambiguous f0
+        track. The coarse reading (humto.pitch.COARSE_SEGMENTATION)
+        recovers drift-y hums the default loses but eats fast
+        melody, so it is only consulted when the default reading
+        is unconfident (top-1 confidence < ENSEMBLE_GATE, ~40% of
+        proxy queries). The wide reading is the whistle-range
+        track (humto.pitch.WIDE_FMAX, 2027-01-02): consulted
+        whenever it hears high fundamentals, confident base or
+        not, because a whistled hum's narrow reading can be
+        confidently wrong (octave-folded notes still match
+        something). Fusion is max-confidence, coarse scaled by
+        COARSE_CONF_WEIGHT, wide unscaled; rank fusion (RRF) and
+        min-score fusion both lost to this on the tuning sets
+        because the alternative lists' tails are mostly impostors
+        and only their confident heads carry signal. Measured
+        2027-01-02 (seed DB, 60 proxy hums/condition): whistle
+        +19 semitones top-1 31 -> 54/60, +24: 13 -> 48/60,
+        clean and SNR 0 dB unchanged.
 
-        Returned confidence is the fused (scaled-max) value: identical
-        to identify()'s calibrated confidence when the gate does not
-        fire, approximate when it does. Match.score is set to
-        -confidence so ordering is consistent across hypotheses;
-        cost/cost_per_interval come from the winning hypothesis.
+        Returned confidence is the fused (scaled-max) value:
+        identical to identify()'s calibrated confidence when no
+        alternative is consulted, approximate when one is.
+        Match.score is set to -confidence so ordering is
+        consistent across hypotheses; cost/cost_per_interval
+        come from the winning hypothesis.
         """
         depth = max(top_k, self.ENSEMBLE_DEPTH)
         base = self.identify(base_notes, top_k=depth)
-        if (not base or base[0].confidence >= self.ENSEMBLE_GATE
-                or len(coarse_notes) < 3
-                or _notes_key(coarse_notes) == _notes_key(base_notes)):
+        hypotheses: list[tuple[list[Match], float]] = [(base, 1.0)]
+        if (base and base[0].confidence < self.ENSEMBLE_GATE
+                and len(coarse_notes) >= 3
+                and _notes_key(coarse_notes) != _notes_key(base_notes)):
+            hypotheses.append(
+                (self.identify(coarse_notes, top_k=depth),
+                 self.COARSE_CONF_WEIGHT))
+        if (wide_notes is not None and len(wide_notes) >= 3
+                and _notes_key(wide_notes) != _notes_key(base_notes)
+                and sum(n.midi > self.WIDE_HIGH_MIDI
+                        for n in wide_notes)
+                >= self.WIDE_HIGH_FRACTION * len(wide_notes)):
+            hypotheses.append(
+                (self.identify(wide_notes, top_k=depth), 1.0))
+        if len(hypotheses) == 1:
             return base[:top_k]
         fused: dict[str, Match] = {}
-        for matches, weight in ((base, 1.0),
-                                (self.identify(coarse_notes, top_k=depth),
-                                 self.COARSE_CONF_WEIGHT)):
+        for matches, weight in hypotheses:
             for mt in matches:
                 conf = mt.confidence * weight
                 if mt.song.id not in fused or conf > fused[mt.song.id].confidence:

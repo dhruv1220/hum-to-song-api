@@ -253,6 +253,18 @@ Requires Python 3.10+ and numpy; ffmpeg on PATH for non-WAV audio
       can't veto voicing (white-noise SNR 0 dB 0/60 -> 43-48/60 on
       two proxy sets, clean unchanged, noise-only still empty)
       (`results/level-normalization-2027-01-01.md`)
+- [x] Whistle range + decode normalization (2027-01-02): the
+      brief promises hum/sing/whistle but the pitch track capped
+      f0 at 1200 Hz, folding whistled notes (1-3 kHz) down an
+      octave inconsistently (whistle proxy +19 st top-1 31/60,
+      +24: 13/60). Widening the single track killed SNR 0 dB
+      noise robustness (48/60 -> 0/60), so the wide range is a
+      second hypothesis track fused by confidence only when it
+      hears high fundamentals: fresh-set whistle +19 27 -> 45/60
+      top-1, +24 9 -> 45/60, clean unchanged, gate never fires
+      on sung/noisy hums. Native WAV decode now also caps at
+      60 s and downsamples to 16 kHz like the ffmpeg path
+      (`results/whistle-range-2027-01-02.md`)
 - [x] Multi-source catalog merge (2026-12-31): `ingest.py --source
       --metadata --merge-into` with provenance/year tagging,
       cross-source exact + near-duplicate dropping, coverage by

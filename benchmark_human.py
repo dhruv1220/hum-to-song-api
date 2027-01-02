@@ -173,8 +173,8 @@ def preflight(hum_dir: str, truth: list[dict]) -> list[dict]:
             problems.append({"file": name,
                              "problem": f"hard-clipped ({clipped:.1%} of samples)"})
             continue
-        notes, _ = extract_hypotheses_from_audio(path)
-        if len(notes) < 5:
+        notes, _, wide = extract_hypotheses_from_audio(path)
+        if max(len(notes), len(wide)) < 5:
             problems.append({"file": name,
                              "problem": f"only {len(notes)} notes extracted"})
     return problems
@@ -223,8 +223,8 @@ def main() -> int:
     rows = []
     for t in truth:
         path = os.path.join(args.hum_dir, t["file"])
-        notes, coarse = extract_hypotheses_from_audio(path)
-        top = matcher.identify_ensemble(notes, coarse, top_k=5)
+        notes, coarse, wide = extract_hypotheses_from_audio(path)
+        top = matcher.identify_ensemble(notes, coarse, wide, top_k=5)
         proto_titles = [m.song.title for m in top]
         row = {
             "file": t["file"], "title": t["title"],

@@ -22,7 +22,9 @@ from humto.match import (GAP_COST, Matcher, OCTAVE_COST, REF_SKIP_COST,
 from humto.melodies import BY_ID, SEED_SONGS, parse_notes
 from humto.midi import (MidiFile, MidiNote, extract_candidates,
                         extract_melody, parse_midi, read_midi, write_midi)
-from humto.pitch import Note, extract_hypotheses, extract_notes
+from humto.pitch import (MAX_DECODE_S, TARGET_SR, Note,
+                         decode_audio_bytes, extract_hypotheses,
+                         extract_notes)
 from humto.synth import SR, synthesize_hum
 
 
@@ -101,6 +103,46 @@ class TestPitch(unittest.TestCase):
         for level in (0.01, 0.0001, 1e-6):
             x = (rng.standard_normal(SR * 5) * level).astype(np.float32)
             self.assertEqual(extract_notes(x, SR), [])
+
+    def test_decode_caps_duration_and_sample_rate(self):
+        # The ffmpeg path always returned first-60s 16 kHz mono;
+        # native WAV returned whatever arrived, so a 48 kHz
+        # stereo phone WAV cost ~4x extraction time and a long
+        # upload could pin a worker in the per-frame YIN loop.
+        import io
+        import wave as wave_mod
+
+        def wav_bytes(x, sr, channels=1):
+            pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+            if channels == 2:
+                pcm = np.repeat(pcm[:, None], 2, axis=1).ravel()
+            buf = io.BytesIO()
+            with wave_mod.open(buf, "wb") as w:
+                w.setnchannels(channels)
+                w.setsampwidth(2)
+                w.setframerate(sr)
+                w.writeframes(pcm.tobytes())
+            return buf.getvalue()
+
+        rng = np.random.default_rng(7)
+        audio, _ = synthesize_hum(BY_ID["ode-to-joy"], "good", rng)
+        base = [n.midi for n in extract_notes(audio, SR)]
+        # 48 kHz stereo version of the same hum (FFT upsample).
+        spectrum = np.fft.rfft(audio.astype(np.float64))
+        n3 = len(audio) * 3
+        padded = np.zeros(n3 // 2 + 1, dtype=complex)
+        padded[:len(spectrum)] = spectrum
+        audio48 = np.fft.irfft(padded, n3) * 3
+        x, sr = decode_audio_bytes(wav_bytes(audio48, 48000, channels=2))
+        self.assertEqual(sr, TARGET_SR)
+        self.assertEqual([n.midi for n in extract_notes(x, sr)], base)
+        # Over-long upload truncates to the decode cap.
+        x, sr = decode_audio_bytes(
+            wav_bytes(np.tile(audio48, 20), 48000, channels=2))
+        self.assertLessEqual(len(x) / sr, MAX_DECODE_S)
+        # Below-target sample rates are kept, not upsampled.
+        x, sr = decode_audio_bytes(wav_bytes(audio[::2], 8000))
+        self.assertEqual(sr, 8000)
 
     def test_short_stepwise_notes_survive_segmentation(self):
         # 90ms stepwise notes are real melody; the old 0.12s
@@ -308,6 +350,49 @@ class TestEnsemble(unittest.TestCase):
             * self.matcher.identify(self.exact)[0].confidence,
             places=9)
 
+    def test_whistled_hum_identified_via_wide(self):
+        # Whistling lives at 1-3 kHz, above the narrow track's
+        # 1200 Hz ceiling: its notes fold down an octave
+        # inconsistently and the narrow reading loses the song.
+        # The wide hypothesis must recover it (2027-01-02:
+        # whistle proxy +19 st top-1 31 -> 54/60, +24: 13 -> 48).
+        song = BY_ID["ode-to-joy"]
+        notes = [(m + 24, d) for m, d in song.notes[:14]]
+        total = sum(d for _, d in notes) * 0.45 + 0.2
+        x = np.zeros(int(total * SR))
+        cur = 0.05
+        for midi, beats in notes:
+            dur = beats * 0.45
+            n = int(dur * SR)
+            t = np.arange(n) / SR
+            f0 = 440.0 * 2 ** ((midi - 69) / 12.0)
+            env = np.ones(n)
+            atk, rel = min(n, int(0.03 * SR)), min(n, int(0.05 * SR))
+            env[:atk] *= np.linspace(0, 1, atk)
+            env[-rel:] *= np.linspace(1, 0.25, rel)
+            start = int(cur * SR)
+            x[start:start + n] += 0.5 * np.sin(2 * np.pi * f0 * t) * env
+            cur += dur
+        base, coarse, wide = extract_hypotheses(x.astype(np.float32), SR)
+        self.assertGreaterEqual(len(wide), 10)
+        self.assertGreater(
+            sum(n.midi > Matcher.WIDE_HIGH_MIDI for n in wide),
+            len(wide) // 2)
+        top = self.matcher.identify_ensemble(base, coarse, wide)
+        self.assertEqual(top[0].song.id, "ode-to-joy")
+
+    def test_low_wide_reading_is_ignored(self):
+        # Wide notes at singing pitch are the narrow line heard
+        # twice, not a whistle: gate shut, base returned untouched
+        # even when the wide reading is garbage.
+        top = self.matcher.identify_ensemble(self.exact, self.garbage,
+                                             self.garbage)
+        base = self.matcher.identify(self.exact)
+        self.assertEqual([m.song.id for m in top],
+                         [m.song.id for m in base])
+        self.assertEqual([m.confidence for m in top],
+                         [m.confidence for m in base])
+
     def test_identical_coarse_is_base(self):
         top = self.matcher.identify_ensemble(self.garbage,
                                              list(self.garbage))
@@ -318,11 +403,15 @@ class TestEnsemble(unittest.TestCase):
     def test_hypotheses_share_one_track(self):
         rng = np.random.default_rng(7)
         audio, _meta = synthesize_hum(BY_ID["ode-to-joy"], "bad", rng)
-        base, coarse = extract_hypotheses(audio, SR)
+        base, coarse, wide = extract_hypotheses(audio, SR)
         self.assertGreaterEqual(len(base), 5)
         self.assertGreaterEqual(len(coarse), 3)
         # Coarse segmentation merges more: never wildly more notes.
         self.assertLessEqual(len(coarse), len(base) + 2)
+        # A sung-range hum's wide track hears the same line, not a
+        # high one: the ensemble's wide gate stays shut for it.
+        self.assertTrue(all(n.midi <= Matcher.WIDE_HIGH_MIDI
+                            for n in wide) or not wide)
 
 
 class TestVectorizedDP(unittest.TestCase):
